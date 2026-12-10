@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Tin Hats
+Comment=LAN tactical shooter by QuietByte
+Exec=tin-hats
+Icon=tin-hats
+Terminal=false
+Categories=Game;ActionGame;

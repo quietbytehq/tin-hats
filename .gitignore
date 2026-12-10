@@ -1,0 +1,8 @@
+.godot/
+*.import
+build/
+dist/
+build-logs/
+*.snap
+*.env
+appimagetool
