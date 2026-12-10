@@ -1,6 +1,6 @@
 # Tin Hats — Development Plan
 
-**Version:** 0.2 (decisions confirmed; phase 0 in progress)
+**Version:** 0.5 (phase 0 complete; phases 1 and 2 built, awaiting play test)
 **Date:** 10 December 2026
 **Companion to:** `tin-hats-blueprint.md` (feature catalogue v1.1)
 
@@ -40,28 +40,42 @@ Carried over from the blueprint: Godot with GDScript (version 4.7, which is what
 - [x] Create the Godot project in this folder with a fixed layout (`scenes/`, `scripts/`, `assets/`, `docs/`).
 - [x] Add the licence, a NOTICE file for third-party assets, and a README.
 - [x] Set up the GitHub Actions workflow used by Nudge (AppImage, .deb, snap). Linux only for now.
-- [ ] Create the `quietbytehq/tin-hats` repository and push.
-- [ ] Register the `tin-hats` snap name.
+- [x] Create the `quietbytehq/tin-hats` repository and push. First CI run passed on 10 December 2026.
+- [x] Register the `tin-hats` snap name.
 
 **Done when:** an empty window titled Tin Hats builds through CI and installs on your laptop.
 
 ### Phase 1 — Combat slice (offline, no AI)
 
-- One grey-box battlefield with cover slots on both sides.
-- One soldier with placeholder model and animations: idle in cover, pop out, fire, reload, hit, fall.
-- Three weapon types: rifle, machine gun, sniper.
-- Separate health and armour meters, destructible cover.
-- Static and moving practice targets.
+- [x] One grey-box battlefield with cover slots on both sides.
+- [x] One soldier with placeholder model and animations: idle in cover, pop out, fire, hit, fall. Built from primitive shapes and posed in code; there is no reload animation yet.
+- [x] Three weapon types: rifle (Raptor), machine gun (Rhino), sniper (Eagle).
+- [x] Separate health and armour meters, destructible cover.
+- [x] Static and moving practice targets.
+
+Added beyond the list, to give ducking and armour a purpose: two scripted practice guns that warn and then fire at the player, supply crates that restore health, armour and cover, a far gong for the sniper rifle, scoring with a saved best, and placeholder sounds.
+
+Built on 10 December 2026 as version 0.0.2. The combat rules pass 45 automated checks. The feel of the shooting has not been judged yet; that is the test below.
 
 **Done when:** shooting targets from cover is enjoyable for five minutes with keyboard and mouse, and with a gamepad.
 
 ### Phase 2 — A full match against the computer
 
-- Command Energy that regenerates during the match.
-- Two deployable AI troop types (Assault Infantry, Defender) that advance, use cover and shoot.
-- An enemy commander who deploys troops and fires back.
-- Win and lose conditions, match timer, results screen.
-- Three AI difficulty levels (Recruit, Normal, Veteran).
+- [x] Command Energy that regenerates during the match.
+- [x] Two deployable AI troop types (Assault Infantry, Defender) that advance, use cover and shoot.
+- [x] An enemy commander who deploys troops and fires back.
+- [x] Win and lose conditions, match timer, results screen.
+- [x] Three AI difficulty levels (Recruit, Normal, Veteran).
+
+Built on 10 December 2026 as version 0.0.3. Design choices made while building, all open to change:
+
+- Troops are deployed into one of three lanes, chosen by where the player is aiming.
+- Infantry hold their side's forward cover, then push past the centre line once no enemy troop is left in their lane. Defenders never push.
+- Troops that have pushed get half of their fire round a commander's sandbags. This is what makes clearing a lane worth doing.
+- Fire between computer-controlled soldiers is decided by rule (range, exposure, cover), not by simulated bullets. Only the player's shots are traced through the scene.
+- Commanders have 900 health and 200 armour in a duel, against 100 and 60 in the training ground.
+
+The numbers were tuned against a scripted stand-in player (`tools/balance.gd`), which is sharper than most people: about 70% accuracy and a 0.35 second reaction. Against it, Recruit barely scratched the stand-in, Normal took about 30% of its health, and Veteran took most of it and won one match in four. No person has played a duel yet.
 
 **Done when:** you can play a complete Commander Duel against the computer, and Normal difficulty wins some matches against you.
 
@@ -167,5 +181,5 @@ Voice lines are written and approved as text first, then generated once, so no c
 
 ## 7. Next steps
 
-1. Create the empty `quietbytehq/tin-hats` repository, register the `tin-hats` snap name, and push the project so CI can run.
-2. Once CI is green, phase 1 (combat slice) starts.
+1. Play-test phases 1 and 2 with keyboard and mouse, and with a gamepad; adjust until each passes its test.
+2. Before the first tagged release, add the `SNAPCRAFT_STORE_CREDENTIALS` secret to the repository.

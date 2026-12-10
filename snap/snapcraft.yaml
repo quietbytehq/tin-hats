@@ -1,7 +1,7 @@
 name: tin-hats
 title: Tin Hats
 base: core24
-version: "0.0.1"
+version: "0.0.3"
 summary: Cover-based LAN tactical shooter, Green against Blue
 description: |
   Tin Hats is a cover-based tactical shooter by QuietByte for offline and
@@ -9,7 +9,8 @@ description: |
   deploy computer-controlled troops and support units. No accounts, no
   subscriptions and no internet connection are needed.
 
-  This is an early project setup build with no gameplay yet.
+  This is an early build: a training ground and a Commander Duel against
+  the computer. There is no network play yet.
 grade: devel
 confinement: strict
 license: Apache-2.0
@@ -31,7 +32,7 @@ apps:
 parts:
   tin-hats:
     plugin: dump
-    source: dist/tin-hats_0.0.1_amd64.deb
+    source: dist/tin-hats_0.0.3_amd64.deb
     override-build: |
       craftctl default
       sed -i 's|^Icon=.*|Icon=${SNAP}/usr/share/icons/hicolor/512x512/apps/tin-hats.png|' \
