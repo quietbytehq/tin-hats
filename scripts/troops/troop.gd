@@ -55,43 +55,29 @@ func setup(troop_data: TroopData, troop_team: int, troop_lane: int, owner_battle
 	var colour := Build.GREEN if team == 0 else Build.BLUE
 	model = SoldierModel.new()
 	add_child(model)
-	model.setup(colour)
-	model.scale = Vector3.ONE * data.body_scale
-	model.set_barrel(0.38)
+	model.setup(colour, 1.0, Cast.for_troop(data.id))
+	model.moving = true
 	if data.has_shield:
+		model.set_weapon("Pistol")
 		var shield := Node3D.new()
-		shield.add_child(Build.box(Vector3(0.72, 1.0, 0.06), colour.darkened(0.35)))
-		var stripe := Build.box(Vector3(0.72, 0.14, 0.07), Color.WHITE)
+		shield.add_child(Build.box(Vector3(0.8, 1.15, 0.07), colour.darkened(0.35)))
+		var stripe := Build.box(Vector3(0.8, 0.16, 0.08), Color.WHITE)
 		stripe.position.y = 0.2
 		shield.add_child(stripe)
-		model.add_to_torso(shield, Vector3(-0.08, 0.2, -0.46))
+		var slot := Build.box(Vector3(0.34, 0.1, 0.085), Color("1a1d22"))
+		slot.position.y = 0.42
+		shield.add_child(slot)
+		model.add_front(shield, Vector3(-0.1, 0.72, -0.55))
 
 	# Only Blue troops need physical hitboxes: they are the ones the player
 	# shoots. Fire between computer-controlled soldiers is resolved by rule.
 	if team == 1:
-		var chest := BoxShape3D.new()
-		chest.size = Vector3(0.52, 0.72, 0.36)
-		_add_hitbox(chest, "body", Vector3(0.0, 0.33, 0.0), true)
-		var head := SphereShape3D.new()
-		head.radius = 0.2
-		_add_hitbox(head, "head", Vector3(0.0, 0.83, 0.0), true)
-		var legs := BoxShape3D.new()
-		legs.size = Vector3(0.42, 0.86, 0.3)
-		_add_hitbox(legs, "body", Vector3(0.0, 0.43, 0.0), false)
+		_hitboxes = model.add_hitboxes(self, Layers.TARGET)
 
 	_bar = HealthBar3D.new()
 	add_child(_bar)
 	_bar.setup(colour.lightened(0.15))
-	_bar.position.y = 2.15
-
-
-func _add_hitbox(shape: Shape3D, zone: String, at: Vector3, on_torso: bool) -> void:
-	var box := Hitbox.make(self, shape, Layers.TARGET, zone)
-	if on_torso:
-		model.add_to_torso(box, at)
-	else:
-		model.add_to_body(box, at)
-	_hitboxes.append(box)
+	_bar.position.y = 2.0 * model.total_size()
 
 
 # --- Combatant interface --------------------------------------------------
@@ -197,10 +183,10 @@ func _advance(delta: float) -> void:
 	var goal: Vector3 = waypoints[waypoint_index]["pos"]
 	position = position.move_toward(goal, data.speed * delta)
 	_run_time += delta
-	model.position.y = absf(sin(_run_time * 11.0)) * 0.05
+	model.moving = true
 	stance = move_toward(stance, 0.85, delta / 0.15)
 	if position.distance_to(goal) < 0.05:
-		model.position.y = 0.0
+		model.moving = false
 		state = State.HOLD
 		_fire = Fire.DUCKED
 		_cycle_left = randf_range(0.3, 0.9)

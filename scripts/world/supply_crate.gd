@@ -13,15 +13,9 @@ var _done := false
 
 
 func setup() -> void:
-	var crate := Build.box(Vector3(0.8, 0.6, 0.8), Color("e8e4d8"))
-	crate.position.y = 0.3
+	var crate := Build.prop("Health")
+	crate.scale = Vector3.ONE * 1.25
 	add_child(crate)
-	var bar_a := Build.box(Vector3(0.5, 0.16, 0.82), Color("c0392b"))
-	bar_a.position.y = 0.3
-	add_child(bar_a)
-	var bar_b := Build.box(Vector3(0.16, 0.5, 0.82), Color("c0392b"))
-	bar_b.position.y = 0.3
-	add_child(bar_b)
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(0.85, 0.65, 0.85)
 	_hitbox = Hitbox.make(self, shape, Layers.TARGET, "body")

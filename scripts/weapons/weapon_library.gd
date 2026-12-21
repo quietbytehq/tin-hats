@@ -45,6 +45,7 @@ static func machine_gun() -> WeaponData:
 	w.head_multiplier = 1.5
 	w.sound = "mg"
 	w.barrel_length = 0.6
+	w.model_name = "SMG"
 	return w
 
 
@@ -70,6 +71,7 @@ static func sniper() -> WeaponData:
 	w.range_max = 300.0
 	w.sound = "sniper"
 	w.barrel_length = 0.85
+	w.model_name = "Sniper"
 	w.scoped = true
 	return w
 

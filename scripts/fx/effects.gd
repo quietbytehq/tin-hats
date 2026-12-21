@@ -1,9 +1,28 @@
 class_name Effects
 extends Node3D
-## Short-lived visual effects: tracers, muzzle flashes, impacts, score pop-ups.
+## Short-lived visual effects: tracers, muzzle flashes, impacts, dust puffs
+## and score pop-ups.
 
 const TRACER_PLAYER := Color("ffe9a0")
-const TRACER_ENEMY := Color("ff7a5c")
+const TRACER_ENEMY := Color("ff8a66")
+
+
+## A camera-facing square carrying a soft round texture.
+func _sprite(inner: Color, outer: Color, size: float, additive: bool) -> MeshInstance3D:
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * size
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.albedo_texture = Build.blob_texture(inner, outer)
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if additive else BaseMaterial3D.BLEND_MODE_MIX
+	mat.disable_receive_shadows = true
+	var node := MeshInstance3D.new()
+	node.mesh = quad
+	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
 
 
 func tracer(from: Vector3, to: Vector3, colour: Color, width: float = 0.035) -> void:
@@ -17,7 +36,8 @@ func tracer(from: Vector3, to: Vector3, colour: Color, width: float = 0.035) -> 
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = colour
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = Color(colour.r * 1.6, colour.g * 1.6, colour.b * 1.6, 1.0)
 	node.material_override = mat
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
@@ -26,46 +46,66 @@ func tracer(from: Vector3, to: Vector3, colour: Color, width: float = 0.035) -> 
 	node.global_transform = Transform3D(Basis.looking_at(direction, up), (from + to) * 0.5)
 	node.scale = Vector3(1.0, 1.0, length)
 	var tween := node.create_tween()
-	tween.tween_property(mat, "albedo_color:a", 0.0, 0.09)
+	tween.tween_property(mat, "albedo_color:a", 0.0, 0.1)
 	tween.tween_callback(node.queue_free)
 
 
 func muzzle_flash(at: Vector3, size: float = 1.0) -> void:
-	var flash := Build.sphere(0.07 * size, Color("fff2b0"))
-	flash.material_override = Build.material(Color("fff2b0"), 3.0, true)
-	flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var flash := _sprite(Color(1.0, 0.97, 0.75, 1.0), Color(1.0, 0.6, 0.1, 0.0), 0.55 * size, true)
 	add_child(flash)
 	flash.global_position = at
-	flash.scale = Vector3.ONE * randf_range(0.8, 1.5)
+	flash.scale = Vector3.ONE * randf_range(0.8, 1.3)
+	var light := OmniLight3D.new()
+	light.light_color = Color("ffd27a")
+	light.light_energy = 2.2 * size
+	light.omni_range = 4.5
+	flash.add_child(light)
 	var tween := flash.create_tween()
-	tween.tween_interval(0.04)
+	tween.tween_property(flash, "scale", flash.scale * 0.4, 0.06)
 	tween.tween_callback(flash.queue_free)
 
 
+## A soft cloud of dust or smoke that swells and fades.
+func puff(at: Vector3, colour: Color, size: float = 0.6, seconds: float = 0.45) -> void:
+	var cloud := _sprite(Color(colour.r, colour.g, colour.b, 0.75), Color(colour.r, colour.g, colour.b, 0.0), size, false)
+	add_child(cloud)
+	cloud.global_position = at
+	cloud.scale = Vector3.ONE * 0.4
+	var mat := cloud.material_override as StandardMaterial3D
+	var tween := cloud.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(cloud, "scale", Vector3.ONE * 1.6, seconds).set_ease(Tween.EASE_OUT)
+	tween.tween_property(cloud, "global_position:y", at.y + size * 0.6, seconds)
+	tween.tween_property(mat, "albedo_color:a", 0.0, seconds).set_ease(Tween.EASE_IN)
+	tween.set_parallel(false)
+	tween.tween_callback(cloud.queue_free)
+
+
 func impact(at: Vector3, normal: Vector3, colour: Color, amount: int = 8) -> void:
-	var puff := CPUParticles3D.new()
-	puff.one_shot = true
-	puff.explosiveness = 1.0
-	puff.amount = amount
-	puff.lifetime = 0.45
-	puff.direction = normal
-	puff.spread = 45.0
-	puff.initial_velocity_min = 1.5
-	puff.initial_velocity_max = 4.5
-	puff.gravity = Vector3(0.0, -9.0, 0.0)
-	puff.scale_amount_min = 0.5
-	puff.scale_amount_max = 1.2
+	puff(at + normal * 0.08, colour.lightened(0.25), 0.3 + 0.03 * amount, 0.35)
+	var chips := CPUParticles3D.new()
+	chips.one_shot = true
+	chips.explosiveness = 1.0
+	chips.amount = amount
+	chips.lifetime = 0.45
+	chips.direction = normal
+	chips.spread = 45.0
+	chips.initial_velocity_min = 1.5
+	chips.initial_velocity_max = 4.5
+	chips.gravity = Vector3(0.0, -9.0, 0.0)
+	chips.scale_amount_min = 0.5
+	chips.scale_amount_max = 1.2
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3.ONE * 0.06
-	puff.mesh = mesh
-	puff.material_override = Build.material(colour)
-	puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(puff)
-	puff.global_position = at
-	puff.emitting = true
-	var tween := puff.create_tween()
+	chips.mesh = mesh
+	chips.material_override = Build.material(colour)
+	chips.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(chips)
+	chips.global_position = at
+	chips.emitting = true
+	var tween := chips.create_tween()
 	tween.tween_interval(0.9)
-	tween.tween_callback(puff.queue_free)
+	tween.tween_callback(chips.queue_free)
 
 
 func popup_text(at: Vector3, text: String, colour: Color) -> void:

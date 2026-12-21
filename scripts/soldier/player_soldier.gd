@@ -65,11 +65,11 @@ func setup(slot_positions: Array[Vector3], cover_blocks: Array[CoverBlock], star
 	model = SoldierModel.new()
 	model.name = "Model"
 	add_child(model)
-	model.setup(Build.GREEN)
+	model.setup(Build.GREEN, 1.0, Cast.commanders()[0])
 
 	for data in WeaponLibrary.starter_set():
 		weapons.append(WeaponState.new(data))
-	model.set_barrel(current_weapon().data.barrel_length)
+	model.set_weapon(current_weapon().data.model_name)
 
 
 func current_weapon() -> WeaponState:
@@ -117,7 +117,7 @@ func select_weapon(index: int) -> void:
 	weapon_index = index
 	_switch_left = SWITCH_TIME
 	_fire_queued = 0.0
-	model.set_barrel(current_weapon().data.barrel_length)
+	model.set_weapon(current_weapon().data.model_name)
 	weapon_changed.emit(current_weapon())
 
 
@@ -231,11 +231,12 @@ func _physics_process(delta: float) -> void:
 		var eased := smoothstep(0.0, 1.0, clampf(_move_t, 0.0, 1.0))
 		position = _move_from.lerp(_move_to, eased)
 		stance = move_toward(stance, 0.5, delta / 0.1)
-		model.lean = _move_dir * sin(clampf(_move_t, 0.0, 1.0) * PI)
+		model.moving = true
+		model.run_yaw = -_move_dir * PI * 0.5
 		if _move_t >= 1.0:
 			position = _move_to
 			state = State.READY
-			model.lean = 0.0
+			model.moving = false
 			slot_changed.emit(slot_index)
 	else:
 		var wants_fire := fire or _fire_queued > 0.0

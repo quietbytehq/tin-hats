@@ -166,7 +166,11 @@ Suggested order, one theme per update:
 
 Voice lines are written and approved as text first, then generated once, so no credits are spent on lines that get cut.
 
-**Still to check:** whether your ElevenLabs plan's licence allows the audio to be shipped inside an open-source game that others may redistribute.
+**Brought forward (10 December 2026, version 0.0.4).** At Faisal's request the first art and sound pass was done straight after phase 2, ahead of LAN play. The soldiers, weapons and scenery now come from the Quaternius Toon Shooter Game Kit (CC0), and 22 sound effects were generated with ElevenLabs on the Starter account (about 200 credits).
+
+**Music is on hold.** The Starter plan's Eleven Music terms do not allow use in games; the Pro plan's do. Music waits for the Pro account's credits, or uses CC0 tracks.
+
+**Still to check:** whether the ElevenLabs sound-effects licence covers shipping the files inside an open-source repository that others may redistribute. The paid plans include a commercial licence, but that specific point has not been confirmed.
 
 ## 6. Main risks
 

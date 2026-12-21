@@ -26,6 +26,8 @@ extends Resource
 @export var far_damage_scale := 0.6
 @export var sound := "rifle"
 @export var barrel_length := 0.45
+## Name of the gun model shown in the soldier's hands.
+@export var model_name := "AK"
 @export var scoped := false
 
 

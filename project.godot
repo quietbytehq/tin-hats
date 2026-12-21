@@ -5,7 +5,7 @@ config_version=5
 
 config/name="Tin Hats"
 config/description="Tin Hats - LAN tactical shooter by QuietByte"
-config/version="0.0.3"
+config/version="0.0.5"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="tin-hats"
 config/icon="res://icon.png"

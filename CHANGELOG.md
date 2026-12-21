@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.0.5 - unreleased
+
+Character and comic-look experiment. Not yet play-tested.
+
+- Soldiers are now a generated character (Sergeant Barlow, made from a
+  picture with TripoSR), given a skeleton and animations: duck, aim, shoot,
+  run, cheer, laugh, sulk, cower and two ways of falling over. For now every
+  soldier on both sides is Barlow, dyed Green or Blue.
+- Comic ink lines round everything on screen.
+- Choose your commander with A / D before a duel (names and lines only for
+  now; they all look like Barlow).
+- Soldiers say short lines in speech bubbles and react: cheering a kill,
+  taunting, sulking after a defeat.
+- Tools to prepare and rig generated characters (tools/blender).
+
+## 0.0.4 - unreleased
+
+Art and sound pass. Not yet play-tested.
+
+- Animated cartoon soldiers with tin hats in team colours, in place of the
+  block figures: they duck, stand to fire, run between cover and fall.
+- Real weapon models for the Raptor, Rhino and Eagle.
+- Sandbag cover that shrinks as it is shot away and leaves rubble.
+- A dressed battlefield: sky, haze, textured ground, buildings, containers,
+  trees, hills, crates and a parked tank on each side.
+- Muzzle flashes that light the scene, brighter tracers, dust and smoke
+  puffs on impacts and deployments.
+- Recorded sound effects in place of the synthesized placeholders, plus new
+  sounds for deploying troops, the countdown, victory and defeat.
+- Camera sits a little further back and lower.
+
 ## 0.0.3 - unreleased
 
 Phase 2: a full match against the computer. Not yet play-tested.

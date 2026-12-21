@@ -9,7 +9,7 @@ const PITCH_MIN := -0.5
 const PITCH_MAX := 0.5
 const MOUSE_SENSITIVITY := 0.0022
 const STICK_SPEED := 1.9
-const CAMERA_OFFSET := Vector3(0.8, 1.0, 3.5)
+const CAMERA_OFFSET := Vector3(1.15, 1.3, 3.8)
 
 var camera: Camera3D
 var follow: Node3D
@@ -36,6 +36,7 @@ func setup(follow_node: Node3D) -> void:
 	camera.far = 400.0
 	_pitch_pivot.add_child(camera)
 	camera.make_current()
+	InkLines.attach(camera)
 	global_position = _anchor()
 	_apply()
 

@@ -6,5 +6,18 @@ copyright Juan Linietsky, Ariel Manzur and the Godot Engine contributors,
 licensed under the MIT license.
 
 Bundled third-party assets:
-- None yet. Every third-party model, texture, font or sound added to this
-  project must be listed here with its author and licence.
+
+- Toon Shooter Game Kit (December 2022) by Quaternius
+  https://quaternius.com/packs/toonshootergamekit.html
+  Licence: CC0 1.0 Universal. Soldier, weapon and scenery models in
+  assets/models/toon_shooter, unmodified.
+
+- Sound effects in assets/sfx were generated with ElevenLabs Sound Effects
+  on a paid plan and trimmed with ffmpeg.
+
+- The soldier in assets/models/cast/generated was made for Tin Hats: the
+  source picture with H3-Image and the 3D shape with TripoSR (MIT licence,
+  Stability AI and Tripo AI), both run through Project X.
+
+Every third-party model, texture, font or sound added to this project must
+be listed here with its author and licence.

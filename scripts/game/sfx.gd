@@ -1,11 +1,12 @@
 class_name Sfx
 extends Node
-## Plays the placeholder sound effects in assets/sfx. Missing files are
-## skipped, so the game still runs without them.
+## Plays the sound effects in assets/sfx. Missing files are skipped, so the
+## game still runs without them.
 
 const NAMES: Array[String] = [
 	"rifle", "mg", "sniper", "turret", "reload", "reload_done", "dry", "hit", "kill",
 	"gong", "hurt", "cover_hit", "cover_break", "switch", "supply", "warn", "impact", "down",
+	"deploy", "victory", "defeat", "countdown",
 ]
 
 var _players: Dictionary = {}
@@ -13,7 +14,9 @@ var _players: Dictionary = {}
 
 func _ready() -> void:
 	for sound_name in NAMES:
-		var path := "res://assets/sfx/%s.wav" % sound_name
+		var path := "res://assets/sfx/%s.ogg" % sound_name
+		if not ResourceLoader.exists(path):
+			path = "res://assets/sfx/%s.wav" % sound_name
 		if not ResourceLoader.exists(path):
 			continue
 		var stream: AudioStream = load(path)

@@ -36,7 +36,7 @@ In a Commander Duel, troops are deployed into the lane you are aiming at
     godot --path .                                           # run
     sh tests/run_all.sh                                      # headless tests
     godot --headless --path . --export-release "Linux" build/linux/tin-hats.x86_64
-    packaging/build_linux.sh 0.0.3                           # tar.gz, .deb, AppImage
+    packaging/build_linux.sh 0.0.5                           # tar.gz, .deb, AppImage
 
 ## Layout
 

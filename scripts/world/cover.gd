@@ -1,7 +1,8 @@
 class_name CoverBlock
 extends Node3D
-## A destructible sandbag wall. Loses a row of bags for each third of its
-## hit points and stops giving cover when the last row goes.
+## A destructible sandbag wall. It shrinks as it takes damage and stops
+## giving cover when its hit points run out. Uses the sandbag model from the
+## Toon Shooter Game Kit (Quaternius, CC0).
 
 signal damaged(cover: CoverBlock)
 signal destroyed(cover: CoverBlock)
@@ -10,6 +11,10 @@ const WIDTH := 2.4
 const DEPTH := 0.7
 const ROWS := 3
 const ROW_HEIGHT := 0.38
+# Size of the kit's sandbag wall at scale 1.
+const MODEL_WIDTH := 3.35
+const MODEL_HEIGHT := 1.28
+const MODEL_DEPTH := 0.92
 
 var max_hp := 300.0
 var hp := 300.0
@@ -17,51 +22,49 @@ var hp := 300.0
 ## standing troop's chest shows above it.
 var row_height := ROW_HEIGHT
 
-var _rows: Array[Node3D] = []
+var _wall: Node3D
 var _hitbox: Hitbox
 var _shape: BoxShape3D
 var _rubble: Node3D
+var _shown := 1.0
 
 
 func setup(layer: int, hit_points: float, accent: Color, bag_height: float = ROW_HEIGHT) -> void:
 	row_height = bag_height
 	max_hp = hit_points
 	hp = hit_points
-	for row in ROWS:
-		var holder := Node3D.new()
-		holder.position.y = row_height * (row + 0.5)
-		var count := 3 if row % 2 == 0 else 2
-		var bag_length := WIDTH / 3.0
-		for i in count:
-			var bag := Build.capsule(row_height * 0.52, bag_length * 1.02, Build.SANDBAG.darkened(0.05 * ((row + i) % 2)))
-			bag.rotation.z = PI / 2.0
-			bag.scale = Vector3(1.0, 1.0, DEPTH / (row_height * 1.04))
-			bag.position.x = (i - (count - 1) / 2.0) * bag_length
-			holder.add_child(bag)
-		add_child(holder)
-		_rows.append(holder)
-	# Faction marker so each side's cover reads at a glance.
-	var marker := Build.box(Vector3(0.5, 0.16, 0.03), accent)
-	marker.position = Vector3(0.0, 0.0, DEPTH * 0.5 + 0.02)
-	_rows[1].add_child(marker)
-	var marker_back := Build.box(Vector3(0.5, 0.16, 0.03), accent)
-	marker_back.position = Vector3(0.0, 0.0, -DEPTH * 0.5 - 0.02)
-	_rows[1].add_child(marker_back)
+
+	_wall = Node3D.new()
+	add_child(_wall)
+	var bags := Build.prop("SackTrench")
+	bags.position = Vector3(0.04, 0.03, -0.09)
+	_wall.add_child(bags)
+
+	# A small pennant marks Blue cover. Green cover has none, so nothing
+	# stands between the player and the field.
+	if layer == Layers.ENEMY_COVER:
+		var pole := Build.cylinder(0.022, 0.75, Build.METAL)
+		pole.position = Vector3(WIDTH * 0.5 - 0.1, row_height * ROWS + 0.22, 0.0)
+		add_child(pole)
+		var pennant := Build.box(Vector3(0.32, 0.2, 0.02), accent)
+		pennant.position = Vector3(WIDTH * 0.5 - 0.28, row_height * ROWS + 0.48, 0.0)
+		add_child(pennant)
 
 	_rubble = Node3D.new()
-	for i in 4:
-		var flat := Build.capsule(0.16, 0.7, Build.SANDBAG.darkened(0.2))
-		flat.rotation = Vector3(0.0, i * 0.9, PI / 2.0)
-		flat.scale.y = 0.45
-		flat.position = Vector3((i - 1.5) * 0.55, 0.07, (i % 2 - 0.5) * 0.4)
-		_rubble.add_child(flat)
+	var flat := Build.prop("SackTrench_Small")
+	flat.scale = Vector3(0.8, 0.16, 0.9)
+	_rubble.add_child(flat)
+	var pile := Build.prop("Debris_Pile")
+	pile.scale = Vector3.ONE * 0.5
+	pile.position = Vector3(0.5, 0.0, 0.1)
+	_rubble.add_child(pile)
 	_rubble.visible = false
 	add_child(_rubble)
 
 	_shape = BoxShape3D.new()
 	_hitbox = Hitbox.make(self, _shape, layer, "cover")
 	add_child(_hitbox)
-	_refresh()
+	_refresh(true)
 
 
 func is_intact() -> bool:
@@ -79,14 +82,14 @@ func height() -> float:
 func repair() -> void:
 	hp = max_hp
 	_hitbox.set_enabled(true)
-	_refresh()
+	_refresh(false)
 
 
 func take_hit(damage: float, _zone: String, _point: Vector3) -> Dictionary:
 	if not is_intact():
 		return {}
 	hp = maxf(0.0, hp - damage)
-	_refresh()
+	_refresh(false)
 	damaged.emit(self)
 	if not is_intact():
 		_hitbox.set_enabled(false)
@@ -100,11 +103,17 @@ func _rows_standing() -> int:
 	return int(ceil(fraction() * ROWS))
 
 
-func _refresh() -> void:
+func _refresh(instant: bool) -> void:
 	var standing := _rows_standing()
-	for row in ROWS:
-		_rows[row].visible = row < standing
+	_wall.visible = standing > 0
 	_rubble.visible = standing == 0
 	var h: float = maxf(0.05, row_height * standing)
 	_shape.size = Vector3(WIDTH, h, DEPTH)
 	_hitbox.position.y = h * 0.5
+	_shown = float(standing) / float(ROWS)
+	var target := Vector3(WIDTH / MODEL_WIDTH, maxf(0.05, row_height * standing / MODEL_HEIGHT), DEPTH / MODEL_DEPTH * 1.15)
+	if instant or not is_inside_tree():
+		_wall.scale = target
+	else:
+		var tween := create_tween()
+		tween.tween_property(_wall, "scale", target, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

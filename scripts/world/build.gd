@@ -12,12 +12,18 @@ const SKIN := Color("d9a47a")
 const METAL := Color("4a4f57")
 const WOOD := Color("8a6a45")
 
+const KIT_ENVIRONMENT := "res://assets/models/toon_shooter/environment/%s.gltf"
+
 static var _materials: Dictionary = {}
+static var _scenes: Dictionary = {}
+static var _textures: Dictionary = {}
 
 
 ## Drops cached materials. Tests call this before quitting.
 static func clear_cache() -> void:
 	_materials.clear()
+	_scenes.clear()
+	_textures.clear()
 
 
 static func material(colour: Color, emission: float = 0.0, unshaded: bool = false) -> StandardMaterial3D:
@@ -103,3 +109,104 @@ static func tin_hat(colour: Color, scale: float = 1.0) -> Node3D:
 	dome.scale = Vector3(1.0, 0.75, 1.0)
 	hat.add_child(dome)
 	return hat
+
+
+## An environment model from the Toon Shooter Game Kit (Quaternius, CC0).
+## `tints` maps material names to replacement colours for this instance.
+static func prop(model_name: String, tints: Dictionary = {}) -> Node3D:
+	if not _scenes.has(model_name):
+		_scenes[model_name] = load(KIT_ENVIRONMENT % model_name)
+	var scene: PackedScene = _scenes[model_name]
+	var node := scene.instantiate() as Node3D
+	if not tints.is_empty():
+		tint(node, tints)
+	return node
+
+
+static func tint(node: Node, tints: Dictionary) -> void:
+	var meshes: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)
+	if node is MeshInstance3D:
+		meshes.append(node)
+	for item in meshes:
+		var mesh_node := item as MeshInstance3D
+		for surface in mesh_node.mesh.get_surface_count():
+			var original := mesh_node.mesh.surface_get_material(surface) as StandardMaterial3D
+			if original == null or not tints.has(original.resource_name):
+				continue
+			var colour: Color = tints[original.resource_name]
+			var key := "tint|%s|%s" % [original.resource_name, colour.to_html()]
+			if not _materials.has(key):
+				var copy := original.duplicate() as StandardMaterial3D
+				copy.albedo_color = colour
+				_materials[key] = copy
+			mesh_node.set_surface_override_material(surface, _materials[key])
+
+
+## An invisible wall that stops rounds.
+static func blocker(size: Vector3, layer: int = Layers.WORLD) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.collision_layer = layer
+	body.collision_mask = 0
+	var shape := BoxShape3D.new()
+	shape.size = size
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	body.add_child(collider)
+	return body
+
+
+## Sandy ground with a soft mottled pattern and a little surface relief,
+## generated from noise so no texture files are needed.
+static func ground_material(base: Color, tiles: float) -> StandardMaterial3D:
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = 0.012
+	noise.fractal_octaves = 4
+	var ramp := Gradient.new()
+	ramp.set_color(0, base.darkened(0.16))
+	ramp.set_color(1, base.lightened(0.1))
+	ramp.add_point(0.5, base)
+	var albedo := NoiseTexture2D.new()
+	albedo.width = 512
+	albedo.height = 512
+	albedo.seamless = true
+	albedo.noise = noise
+	albedo.color_ramp = ramp
+	var bump := NoiseTexture2D.new()
+	bump.width = 512
+	bump.height = 512
+	bump.seamless = true
+	bump.as_normal_map = true
+	bump.bump_strength = 3.0
+	var fine := FastNoiseLite.new()
+	fine.frequency = 0.05
+	bump.noise = fine
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = albedo
+	mat.normal_enabled = true
+	mat.normal_texture = bump
+	mat.normal_scale = 0.5
+	mat.roughness = 0.95
+	mat.uv1_triplanar = true
+	mat.uv1_scale = Vector3(tiles, tiles, tiles)
+	_textures[base.to_html()] = [albedo, bump]
+	return mat
+
+
+## A soft round glow or puff texture, bright in the middle.
+static func blob_texture(inner: Color, outer: Color) -> GradientTexture2D:
+	var key := "blob|%s|%s" % [inner.to_html(), outer.to_html()]
+	if _textures.has(key):
+		return _textures[key]
+	var ramp := Gradient.new()
+	ramp.set_color(0, inner)
+	ramp.set_color(1, outer)
+	var texture := GradientTexture2D.new()
+	texture.gradient = ramp
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	texture.width = 64
+	texture.height = 64
+	_textures[key] = texture
+	return texture

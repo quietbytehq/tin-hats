@@ -55,25 +55,8 @@ func setup(slot_positions: Array[Vector3], cover_blocks: Array[CoverBlock], star
 
 	model = SoldierModel.new()
 	add_child(model)
-	model.setup(Build.BLUE)
-	var chest := BoxShape3D.new()
-	chest.size = Vector3(0.52, 0.72, 0.36)
-	_add_hitbox(chest, "body", Vector3(0.0, 0.33, 0.0), true)
-	var head := SphereShape3D.new()
-	head.radius = 0.2
-	_add_hitbox(head, "head", Vector3(0.0, 0.83, 0.0), true)
-	var legs := BoxShape3D.new()
-	legs.size = Vector3(0.42, 0.86, 0.3)
-	_add_hitbox(legs, "body", Vector3(0.0, 0.43, 0.0), false)
-
-
-func _add_hitbox(shape: Shape3D, zone: String, at: Vector3, on_torso: bool) -> void:
-	var box := Hitbox.make(self, shape, Layers.TARGET, zone)
-	if on_torso:
-		model.add_to_torso(box, at)
-	else:
-		model.add_to_body(box, at)
-	_hitboxes.append(box)
+	model.setup(Build.BLUE, 1.0, Cast.enemy_commander("normal"))
+	_hitboxes = model.add_hitboxes(self, Layers.TARGET)
 
 
 # --- Combatant interface --------------------------------------------------
@@ -199,8 +182,11 @@ func _process(delta: float) -> void:
 			var eased := smoothstep(0.0, 1.0, clampf(_move_t, 0.0, 1.0))
 			position = _move_from.lerp(_move_to, eased)
 			stance = move_toward(stance, 0.5, delta / 0.1)
+			model.moving = true
+			model.run_yaw = PI * 0.5 if _move_to.x > _move_from.x else -PI * 0.5
 			if _move_t >= 1.0:
 				position = _move_to
+				model.moving = false
 				_duck(0.5)
 	model.stance = stance
 	_face_target()

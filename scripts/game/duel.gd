@@ -18,6 +18,8 @@ const DEPLOY_PAD: Array[String] = ["D-pad up", "D-pad down"]
 
 ## Remembered so "play again" keeps the same opponent.
 static var last_difficulty := -1
+## Which of Cast.commanders() the player leads with.
+static var commander_index := 0
 static var rematch := false
 
 var difficulty: Difficulty
@@ -37,6 +39,9 @@ var lost: Array[int] = [0, 0]
 var auto_start := -1
 
 var _think_left := 3.0
+var _countdown_from := 0.0
+var _bark_wait := 0.0
+var _facing_left := 0.0
 var _lane_marker: MeshInstance3D
 
 
@@ -64,6 +69,7 @@ func _setup() -> void:
 	_lane_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	field.place(_lane_marker, Vector3(Battlefield.LANE_X[selected_lane], 0.03, Battlefield.FIELD_COVER_Z + 1.75))
 
+	_dress_player()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if auto_start >= 0:
 		begin(auto_start, 0.0)
@@ -72,12 +78,28 @@ func _setup() -> void:
 	rematch = false
 
 
+func _dress_player() -> void:
+	var options := Cast.commanders()
+	commander_index = posmod(commander_index, options.size())
+	player.model.apply_look(options[commander_index])
+	# While choosing, the commander turns to face the camera.
+	player.model.emote("Salute", 1.4, true)
+	_facing_left = 9999.0
+
+
 ## Chooses the opponent and starts the countdown.
 func begin(difficulty_index: int, countdown_seconds: float = 3.0) -> void:
 	difficulty = Difficulty.by_index(difficulty_index)
 	last_difficulty = difficulty_index
 	enemy.settings = difficulty
+	enemy.model.apply_look(Cast.enemy_commander(difficulty.id))
+	_facing_left = 0.0
+	player.model.emote("Salute", 0.0)
+	if countdown_seconds > 0.0:
+		enemy.model.emote("Laugh", countdown_seconds)
+		enemy.model.say_line("start", countdown_seconds)
 	countdown = countdown_seconds
+	_countdown_from = countdown_seconds
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if countdown <= 0.0:
 		_start_match()
@@ -89,14 +111,23 @@ func _start_match() -> void:
 	player.frozen = false
 	enemy.active = true
 	_think_left = difficulty.think_interval + 1.0
-	show_message("Knock out the Blue commander.", 3.0)
+	show_message("Knock out %s." % enemy.model.look.display_name, 3.0)
+	player.model.say_line("start", 2.6)
+	if not player.hurt.is_connected(_on_player_hurt):
+		player.hurt.connect(_on_player_hurt)
 
 
 func _process(delta: float) -> void:
 	super._process(delta)
 	if get_tree().paused:
 		return
+	_bark_wait -= delta
+	if _facing_left > 0.0 and mode == Mode.SETUP:
+		# Keep the commander turned toward the camera, standing easy.
+		player.model.emote("Salute", 0.5, true)
 	if mode == Mode.SETUP and difficulty != null and countdown > 0.0:
+		if int(ceil(countdown)) != int(ceil(countdown - delta)) or countdown == _countdown_from:
+			sfx.play("countdown", -6.0, 0.0)
 		countdown -= delta
 		if countdown <= 0.0:
 			_start_match()
@@ -105,6 +136,13 @@ func _process(delta: float) -> void:
 func _setup_input(event: InputEvent) -> bool:
 	if difficulty != null:
 		return false
+	for step: int in [-1, 1]:
+		if event.is_action_pressed(&"cover_left" if step < 0 else &"cover_right"):
+			commander_index += step
+			_dress_player()
+			player.model.say_line("start", 2.4)
+			sfx.play("switch", -6.0)
+			return true
 	for i in 3:
 		if event.is_action_pressed(StringName("weapon_%d" % (i + 1))):
 			begin(i)
@@ -202,14 +240,46 @@ func deploy(team: int, troop_id: String, lane: int) -> Troop:
 	troop.died.connect(_on_troop_died)
 	troops[team].append(troop)
 	if team == 0:
-		sfx.play("switch", -2.0)
+		sfx.play("deploy", -6.0, 0.03)
+	_bark(troop.model, "deploy", 0.6 if team == 0 else 0.3)
 	return troop
 
 
 func _on_troop_died(troop: Troop) -> void:
 	lost[troop.team] += 1
+	if troop.team == 0:
+		sfx.play("down", -10.0)
 	troops[troop.team].erase(troop)
+	effects.puff(troop.aim_point(), Color("d8cfb8"), 1.3, 0.6)
 	effects.impact(troop.aim_point(), Vector3.UP, Build.GREEN if troop.team == 0 else Build.BLUE, 10)
+	if result != "":
+		return
+	# Somebody on the other side enjoys it.
+	var winners := alive_troops(1 - troop.team)
+	if not winners.is_empty() and randf() < 0.6:
+		var happy: Troop = winners[randi() % winners.size()]
+		happy.model.emote("Cheer", 1.0)
+		_bark(happy.model, "kill", 0.7)
+	elif troop.team == 0 and enemy.is_alive() and randf() < 0.5:
+		_bark(enemy.model, "taunt", 1.0)
+	elif troop.team == 1:
+		_bark(player.model, "kill", 0.4)
+
+
+## Has a soldier say one of their lines, without everyone talking at once.
+func _bark(model: SoldierModel, occasion: String, chance: float = 1.0) -> void:
+	if _bark_wait > 0.0 or randf() > chance or model.is_speaking():
+		return
+	_bark_wait = 1.6
+	model.say_line(occasion)
+
+
+func _on_player_hurt(damage: float) -> void:
+	if result != "":
+		return
+	if damage >= 15.0:
+		_bark(enemy.model, "taunt", 0.12)
+	_bark(player.model, "hurt", 0.06)
 
 
 # --- Fire between computer-controlled soldiers ----------------------------
@@ -381,11 +451,33 @@ func _end(outcome: String) -> void:
 		for troop in alive_troops(team):
 			troop.set_process(false)
 	if outcome == "victory":
-		sfx.play("supply", -2.0, 0.0)
+		sfx.play("victory", -2.0, 0.0)
+	elif outcome == "defeat":
+		sfx.play("defeat", -2.0, 0.0)
+	_celebrate(outcome)
 	finish()
 
 
+## Winners cheer, losers sulk, and both commanders have the last word.
+func _celebrate(outcome: String) -> void:
+	if outcome == "draw":
+		return
+	var green_won := outcome == "victory"
+	for team in 2:
+		var won := (team == 0) == green_won
+		for troop in alive_troops(team):
+			troop.model.emote("Cheer" if won else "Sad", 60.0, team == 0)
+	if player.is_alive():
+		player.model.emote("Cheer" if green_won else "Sad", 60.0, true)
+		player.model.say_line("win" if green_won else "lose", 4.0)
+	if enemy.is_alive():
+		enemy.model.emote("Sad" if green_won else "Laugh", 60.0)
+		enemy.model.say_line("lose" if green_won else "win", 4.0)
+
+
 func _on_hit_scored(hit: Dictionary, at: Vector3) -> void:
+	if hit.get("commander", false) and not hit.get("killed", false):
+		_bark(enemy.model, "hurt", 0.5 if hit.get("head", false) else 0.05)
 	if hit.get("troop", false) and hit.get("killed", false):
 		effects.popup_text(at, "HEADSHOT" if hit.get("head", false) else "DOWN", Hud.GOLD if hit.get("head", false) else Color.WHITE)
 	elif hit.get("commander", false) and hit.get("head", false):
@@ -399,7 +491,7 @@ func hud_setup() -> Dictionary:
 		return {
 			"title": "GET READY",
 			"colour": Color.WHITE,
-			"lines": ["%s opponent" % difficulty.display_name, "%d" % int(ceil(countdown))],
+			"lines": ["%s  (%s opponent)" % [enemy.model.look.display_name, difficulty.display_name], "%d" % int(ceil(countdown))],
 			"keys": "",
 			"pad_keys": "",
 		}
@@ -410,10 +502,13 @@ func hud_setup() -> Dictionary:
 			"Knock out the Blue commander, or have more health after %d minutes." % int(MATCH_SECONDS / 60.0),
 			"Deploy troops with Command Energy to press the attack.",
 			"",
+			"Your commander:  %s" % player.model.look.display_name,
+			player.model.look.blurb,
+			"",
 			"Choose your opponent",
 		],
-		"keys": "1  Recruit        2  Normal        3  Veteran        Q  title screen",
-		"pad_keys": "A  Normal        B  title screen",
+		"keys": "A / D  change commander        1  Recruit        2  Normal        3  Veteran        Q  title screen",
+		"pad_keys": "LB / RB  change commander        A  Normal        B  title screen",
 	}
 
 
@@ -429,7 +524,7 @@ func hud_over() -> Dictionary:
 	var seconds := int(elapsed)
 	var how := "Time ran out."
 	if not enemy.is_alive():
-		how = "The Blue commander is down."
+		how = "%s is down." % enemy.model.look.display_name
 	elif not player.is_alive():
 		how = "Your commander is down."
 	return {
