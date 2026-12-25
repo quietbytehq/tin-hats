@@ -2,11 +2,13 @@
 
 Select **3** on the title screen for the preview. **1** and **2** still open training and the original duel. Use A and D to change commander, then 1, 2 or 3 for difficulty. Enter chooses Normal. Existing match controls and results apply.
 
+At commander selection press R (gamepad X) to browse the 24 portraits. A/D or the bumpers turn pages. Q or B returns to selection. The gallery requires both extra roster sheets. In combat press Esc or Start for controls. The result page uses live match totals. Enter or A replays, R or X changes the match and Q or B returns to the title.
+
 ## What drives the scene
 
 The preview extends Duel. The original Godot simulation owns the camera, movement, aim, projectile queries, cover rows, armour, difficulty, energy, clock and results. The 3D camera renders no meshes in this scene. The 2D canvas projects live world anchors and draws original vector plates with individual pivots. The near player uses a screen-space shoulder pose. Enemy heads follow the live head colliders. The near player's decorative gun follows the projected view while the original weapon determines where damage lands.
 
-The private source preview loads four supplied sheets from `assets/private_scrapyard/` (01-green.png, 02-blue.png, 05-barlow.png and 06-scrapyard.png). The title, portraits and battlefield use polygon cutouts from these sheets. Barlow has separate moving parts for the shoulder view. The sheets stay outside Git. A clean checkout uses the vector fallback. Keep the illustrated preview private pending art and distribution review.
+The private source preview uses six supplied sheets from `assets/private_scrapyard/` (01-green.png, 02-blue.png, 03-green.png, 04-blue.png, 05-barlow.png and 06-scrapyard.png). The title, portraits and battlefield use polygon cutouts from these sheets. Barlow has separate moving parts for the shoulder view. The sheets stay outside Git. A clean checkout uses the vector fallback. Keep the illustrated preview private pending art and distribution review.
 
 The roster index keeps all 24 identities. The player has four choices and the AI has three. The remaining identities have no invented combat values or unlock requirements. The art currently uses shared team body parts with individual commander heads. It needs human art and motion review before wider production.
 

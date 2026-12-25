@@ -26,6 +26,25 @@ func _init() -> void:
 	_harbour()
 	_people()
 	_props()
+	_details()
+
+func _details() -> void:
+	add("brass",41,17,20,8,'<path fill="#cf771b" d="M3 2H38V15H3Z"/><path stroke="#fff49c" d="M8 5H34"/><path d="M8 2V15M36 5V11"/>',2.2)
+	add("chip",54,29,26,15,'<path fill="#a85e36" d="M3 21L13 5L34 3L51 17L39 25L16 24Z"/><path fill="#ffe18b" d="M3 21L13 5L34 3L26 12Z"/>',2.4)
+	add("dust",208,140,104,78,'<path fill="#e29754" fill-opacity=".80" d="M21 117Q-15 98 24 73Q18 40 64 44Q87 0 132 37Q166 22 177 68Q225 92 183 117Z"/><path stroke="none" fill="#ffe3a0" d="M11 98Q3 75 28 76Q26 39 69 48Q90 8 131 41Q169 29 174 71Q211 82 194 103Q179 82 153 86Q142 60 102 72Q85 59 64 86Q36 81 11 98Z"/>',2)
+	add("mo_eye",53,26,26,13,'<path d="M4 16Q21 9 46 6Q36 28 4 16Z" fill="#fff5dd"/><ellipse cx="34" cy="12" rx="6" ry="6"/><circle cx="36" cy="10" r="2" stroke="none" fill="white"/><path d="M3 15L49 5" stroke-width="4"/>',2.4)
+	add("mo_wrap",174,89,87,36,"""
+<path d="M4 12Q44 8 126 41L168 29L158 69L126 85Q74 54 15 54Z" fill="#c38131"/>
+<path fill="#f7bd50" d="M5 8Q69 14 120 37Q143 44 168 25L150 57L128 65Q73 36 15 39Z"/>
+<path d="M21 14L33 33L54 19L73 42L93 32L111 57L133 46L148 51L160 36M17 26L32 16L50 37L68 25L88 49L106 38L121 60L146 43" stroke-width="5" stroke="#44372b" fill="none"/>
+<path d="M26 48Q84 46 126 76L147 65" fill="none"/>""",3)
+	add("captain",148,91,74,46,"""
+<path fill="#203529" d="M6 8L84 37L131 57L112 82L38 59Z"/>
+<path fill="#ffedbc" d="M49 16L112 42L135 67L86 54Z"/>
+<path fill="#556121" d="M7 7L56 21L92 60L61 48L51 62L20 38Z"/>
+<path fill="#c58423" d="M9 43Q25 33 64 52L71 66L53 74L12 60Z"/>
+<path d="M13 48L56 61M21 55L20 65M31 58L29 69M41 62L39 73" stroke="#ffe576" stroke-width="5"/>""",3.5)
+	add("lens_glint",65,66,32,33,'<path fill="#fff9da" d="M31 0L36 26L64 31L38 36L32 65L27 37L1 32L26 27Z"/>',0)
 
 func _harbour() -> void:
 	add("cumulus",624,246,310,235,"""

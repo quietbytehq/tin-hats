@@ -4,6 +4,7 @@ const P = preload("paper.gd")
 const ArtBook = preload("album.gd")
 var album := ArtBook.new()
 var p := P.new(self)
+var gallery := preload("gallery.gd").new()
 
 func _draw() -> void:
 	if session == null or session.player == null:
@@ -14,7 +15,16 @@ func _draw() -> void:
 	var offset := (s-Vector2(1600,900)*scale_ui)*0.5
 	draw_set_transform(offset,0,Vector2.ONE*scale_ui)
 	if d.mode == GameSession.Mode.SETUP and album.ready:
-		_choice(d)
+		if gallery.page>=0:
+			gallery.draw(self,p,album,using_gamepad)
+		else:
+			_choice(d)
+		return
+	if album.ready and d.mode==GameSession.Mode.OVER:
+		_report(d)
+		return
+	if album.ready and d.mode==GameSession.Mode.PAUSED and d.difficulty!=null:
+		_pause(d)
 		return
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	_draw_damage(s,d.player)
@@ -29,6 +39,75 @@ func _draw() -> void:
 	if d.mode==GameSession.Mode.PAUSED:
 		_draw_hint(s)
 	_draw_overlay(s)
+
+func _report(d: Duel) -> void:
+	var win := d.result=="victory"
+	var draw_game := d.result=="draw"
+	var accent := P.GOLD if win else (P.CREAM if draw_game else Color("ff7654"))
+	var hero := d.player.model.look.id
+	var foe := d.enemy.model.look.id
+	var elapsed := int(d.elapsed)
+	var ending := "TIME LIMIT" if d.enemy.is_alive() and d.player.is_alive() else "KNOCKOUT"
+	p.block(-1600,-900,4800,2700,Color("0a1136cf"))
+	p.block(0,82,1600,685,P.DARK)
+	p.block(0,90,720,663,Color("007a5c"),60)
+	p.block(820,90,780,663,Color("164fcc"),-60)
+	for i in 2:
+		var mid := Vector2(291 if i==0 else 1309,433)
+		var id: String = hero if i==0 else foe
+		var col := P.LEAF if i==0 else P.BLUE
+		var health: Health = d.player.health if i==0 else d.enemy.health
+		p.burst(mid,537,Color("ffffff14"))
+		p.star(mid,352,P.DARK,23,0.8)
+		p.star(mid,335,col,23,0.8)
+		draw_circle(mid,248,P.CREAM)
+		album.cut(self,id,mid,494,7)
+		p.block(mid.x-202,596,385,75,P.DARK,20)
+		p.word(str(Roster.portrait(id).name).to_upper(),mid.x,650,48,P.CREAM,1)
+		p.block(mid.x-124,670,239,46,col,12)
+		p.word("%d HP" % ceili(health.health),mid.x,703,30,P.DARK,1)
+	p.block(0,0,1600,96,P.DARK)
+	p.block(0,91,1600,5,accent)
+	p.word("SCRAPYARD BAY",62,61,31,P.CREAM)
+	p.word("MATCH REPORT",800,63,42,accent,1)
+	p.word(d.difficulty.display_name.to_upper(),1538,61,31,P.CREAM,2)
+	p.block(511,130,546,588,P.CREAM,26)
+	p.block(517,136,534,576,P.DARK,26)
+	p.block(489,174,601,112,accent,21)
+	p.word(d.result.to_upper(),800,260,87,P.DARK,1)
+	p.word("%s   /   %02d:%02d" % [ending,elapsed/60,elapsed%60],800,337,29,accent,1)
+	var values := ["%d%%" % roundi(d.player.accuracy()*100.0),"%d / %d" % [d.player.shots_hit,d.player.shots_fired],str(d.deployed[0]),str(d.lost[0]),str(d.lost[1])]
+	var captions := ["ACCURACY","HITS / SHOTS","DEPLOYED","TROOPS LOST","ENEMIES DOWN"]
+	for i in 5:
+		var y := 368+i*63
+		p.block(565,y,466,2,Color("444d70"))
+		p.word(captions[i],581,y+41,23,P.CREAM)
+		p.word(values[i],1014,y+43,30,P.GOLD,2)
+	p.block(0,753,1600,147,P.DARK)
+	p.block(0,753,1600,6,accent)
+	p.word("B   TITLE SCREEN" if using_gamepad else "Q   TITLE SCREEN",66,839,26)
+	p.word("X   CHANGE MATCH" if using_gamepad else "R   CHANGE MATCH",1534,839,26,P.CREAM,2)
+	p.block(562,785,452,83,P.GOLD,23)
+	p.word("A   REMATCH" if using_gamepad else "ENTER   REMATCH",800,841,38,P.DARK,1)
+
+func _pause(d: Duel) -> void:
+	p.block(-1600,-900,4800,2700,Color("090f30ac"))
+	p.block(337,123,886,644,P.CREAM,42)
+	p.block(344,130,872,630,P.DARK,42)
+	p.block(301,166,964,91,P.GOLD,28)
+	p.word("PAUSED",800,236,66,P.DARK,1)
+	p.word("SCRAPYARD BAY   /   "+d.difficulty.display_name.to_upper(),800,309,26,P.BLUE,1)
+	var lines := d.hud_hint(using_gamepad)
+	for i in lines.size()-1:
+		var y := 337+i*49
+		var parts := lines[i].split("  ",true,1)
+		p.block(428,y,740,2,Color("3b4667"))
+		p.word(parts[0],449,y+35,23,P.GOLD)
+		p.word(parts[1].strip_edges(),730,y+34,21,P.CREAM,0,0,false)
+	p.block(344,656,879,78,Color("25305d"),6)
+	p.word("B   TITLE" if using_gamepad else "Q   TITLE",395,706,23)
+	p.word("X   RESTART" if using_gamepad else "R   RESTART",1171,706,23,P.CREAM,2)
+	p.word("START   RESUME" if using_gamepad else "ESC   RESUME",800,709,32,P.LEAF,1)
 
 func _icon(key: String, middle: Vector2, box: float, tint := Color.WHITE) -> void:
 	var plate: Array = session.get_node("World/Illustration").art.plates[key]
@@ -82,6 +161,13 @@ func _match(d: Duel,w: WeaponState) -> void:
 	_icon(w.data.id,Vector2(112,844),108)
 	p.word(w.data.display_name.to_upper(),179,854,30,P.CREAM)
 	p.word("%d/%d" % [w.ammo,w.data.magazine_size],413,855,35,P.GOLD if w.ammo>0 else HEALTH,2)
+	if w.is_reloading():
+		p.block(56,762,382,49,P.DARK,12)
+		p.word("RELOADING",79,795,23,P.GOLD)
+		p.block(224,779,197,14,Color("48495e"),3)
+		var fill := w.reload_fraction()
+		if fill>0:
+			p.block(224,779,197*fill,14,P.LEAF,3)
 	p.block(1224,818,316,56,P.DARK,14)
 	var exposed:=d.player.is_exposed()
 	var intact:=cover!=null and cover.is_intact()
@@ -179,12 +265,14 @@ func _choice(d: Duel) -> void:
 		p.block(x,700,204,114,col,10)
 		p.block(x+5,705,194,104,Color("184eb5"),9)
 		album.badge(self,Roster.BLUE[i],Vector2(x+52,756),42.0)
-		p.word(Roster.NAMES[i+12].to_upper(),x+96,752,20)
-		p.word(["1  RECRUIT","2  NORMAL","3  VETERAN"][i],x+96,780,16,P.GOLD if i==idx else P.BLUE)
+		p.word(Roster.NAMES[i+12].to_upper(),x+102,752,20)
+		p.word(["1  RECRUIT","2  NORMAL","3  VETERAN"][i],x+102,780,16,P.GOLD if i==idx else P.BLUE)
 	p.block(0,841,1600,59,Color("080f23"))
 	p.word("B   BACK" if using_gamepad else "Q   BACK",60,878,22,P.CREAM)
 	if d.difficulty==null:
 		p.word("A    PLAY NORMAL" if using_gamepad else "ENTER    PLAY NORMAL",1540,878,25,P.GOLD,2)
-		p.word("3 MINUTES    /    MOST HEALTH WINS AT TIME",800,878,20,Color("bed6ee"),1)
+		if album.collection:
+			p.word("X    ROSTER   •   24" if using_gamepad else "R    ROSTER   •   24",353,878,22,P.LEAF,1)
+		p.word("3 MINUTES    /    KNOCKOUT OR MOST HEALTH",840,878,19,Color("bed6ee"),1)
 	else:
 		p.word("GET READY    "+str(ceili(d.countdown)),800,883,32,P.GOLD,1)

@@ -96,6 +96,25 @@ func _initialize() -> void:
 		quit(1)
 		return
 	check(d.mode==GameSession.Mode.SETUP,"setup")
+	if v.album.collection:
+		var chosen := Duel.commander_index
+		var book = d.hud.get("gallery")
+		var seen := {}
+		d._unhandled_input(_press(&"reload"))
+		for page in 4:
+			check(book.page==page,"gallery page "+str(page))
+			for slot in 6:
+				var index: int = book.portrait_index(slot)
+				seen[index]=true
+				var info := CastList.portrait((CastList.GREEN+CastList.BLUE)[index])
+				check(info.sheet==page+1 and info.cell==slot and Rect2(0,0,1536,1024).encloses(book.region(slot)),"card "+str(index))
+			d._unhandled_input(_press(&"cover_right"))
+		check(seen.size()==24 and book.page==0,"full roster and page wrap")
+		d._unhandled_input(_press(&"cover_left"))
+		d._unhandled_input(_press(&"weapon_2"))
+		check(book.page==3 and d.difficulty==null,"gallery blocks duel shortcuts")
+		d._unhandled_input(_press(&"back"))
+		check(book.page==-1 and Duel.commander_index==chosen,"restore commander")
 	if v.album.ready:
 		for key in ["barlow","mo","marsh","whitlock","grumble","pip","vex"]:
 			check(v.album.pieces.has(key) and v.album.faces.has(key),"identity "+key)
@@ -146,12 +165,16 @@ func _initialize() -> void:
 	var block := d.player.current_cover()
 	block.take_hit(block.max_hp*0.4,"cover",Vector3.ZERO)
 	v.compose()
+	check(not v.breaks.is_empty(),"cover fragments")
 	check(v.visible_rows[block]==2,"lost top row")
 	block.take_hit(block.max_hp,"cover",Vector3.ZERO)
 	v.compose()
 	check(v.visible_rows[block]==0 and d.player.is_exposed(),"broken cover during reload")
 	check(d.player.request_move(1),"step right")
 	await create_timer(0.55).timeout
+	await create_timer(0.19).timeout
+	check(v.casings.is_empty(),"ejected brass expires")
+	check(v.breaks.is_empty(),"cover particles expire")
 	check(d.player.slot_index==2 and d.player.state==PlayerSoldier.State.READY,"arrived")
 	d.enemy.active=false
 	d.player.select_weapon(1)

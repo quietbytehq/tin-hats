@@ -11,6 +11,10 @@ var canvas := Vector2.ZERO
 var layers: Array = []
 var speech: Array = []
 var streaks: Array = []
+var breaks: Array = []
+var rows_before: Dictionary = {}
+var casings: Array = []
+var eject := Vector2.ZERO
 var recoil := 0.0
 var clock := 0.0
 var muzzle := Vector2.ZERO
@@ -25,6 +29,9 @@ func _ready() -> void:
 	camera = match_state.rig.camera
 	process_priority = 50
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var field := match_state.field
+	for block: CoverBlock in field.green_covers+field.blue_covers+field.green_field_covers+field.blue_field_covers:
+		block.damaged.connect(_cover_hit)
 	if album.ready:
 		var grade := ShaderMaterial.new()
 		var paint := Shader.new()
@@ -43,6 +50,8 @@ void fragment() {
 		material = grade
 
 func player_shot(_data: WeaponData, origin: Vector3, target: Vector3, result: Dictionary, _normal: Vector3) -> void:
+	if album.ready and canvas.y>0 and not match_state.player.is_zoomed():
+		casings.append([clock,eject/canvas,sin(match_state.player.shots_fired*34.17)])
 	recoil = 0.12
 	trace(origin, target, 0, true, not result.is_empty())
 
@@ -51,6 +60,10 @@ func trace(origin: Vector3, target: Vector3, team: int, local := false, impact :
 
 func _process(delta: float) -> void:
 	clock += delta
+	while not breaks.is_empty() and clock-breaks[0][1]>=0.67:
+		breaks.pop_front()
+	while not casings.is_empty() and clock-casings[0][0]>=0.65:
+		casings.pop_front()
 	recoil = maxf(0.0, recoil - delta)
 	for i in range(streaks.size()-1,-1,-1):
 		streaks[i][5] -= delta
@@ -254,7 +267,9 @@ func _pier() -> void:
 
 func _hero(model: SoldierModel, head: Vector2, size: float, lean: float, kick: float, step: float, cheer: float) -> void:
 	var w := match_state.player.current_weapon()
-	var reload_motion := sin(PI*w.reload_fraction())
+	var progress := w.reload_fraction()
+	var reload_motion := smoothstep(0.0,0.34,progress)*(1.0-smoothstep(0.67,1.0,progress))
+	var cycle := smoothstep(0.18,0.48,progress)*(1.0-smoothstep(0.52,0.79,progress))
 	var rise := model.stance
 	var bob := sin(clock*3.4)*2.0
 	var s := size*0.94
@@ -264,8 +279,12 @@ func _hero(model: SoldierModel, head: Vector2, size: float, lean: float, kick: f
 	var grip := shoulder+Vector2(23-10*kick,-45).rotated(angle)*s
 	_print("rear",origin+Vector2(16,153).rotated(lean)*s,s,lean)
 	_print("pack",origin+Vector2(-24,191).rotated(lean)*s,s,lean-step*0.045)
-	_print("arms",shoulder,s,angle)
+	var skin := Color("c09381") if model.look.id=="marsh" else Color.WHITE
+	_print("arms",shoulder,s,angle,1.0,skin)
+	eject=grip+Vector2(44,-38).rotated(angle)*s
 	if w.data.id=="raptor":
+		if progress>0.15 and progress<0.83:
+			_part("mag",grip+Vector2(41,2+77*cycle).rotated(angle-0.33)*s,s*0.8,angle-0.33-0.2*cycle)
 		_print("rifle",grip,s,angle)
 		muzzle = grip+Vector2(163,-69).rotated(angle)*s
 	else:
@@ -274,14 +293,42 @@ func _hero(model: SoldierModel, head: Vector2, size: float, lean: float, kick: f
 		var dimensions: Vector2 = art.plates[w.data.id][0]
 		muzzle=grip+Vector2(dimensions.x-70,-6).rotated(angle-0.33)*s
 		if w.data.id=="eagle":
-			_part("mag",grip+Vector2(33,15+46*reload_motion).rotated(angle-0.33)*s,s,angle)
+			_part("mag",grip+Vector2(33,15+58*cycle).rotated(angle-0.33)*s,s,angle)
 	_print("sleeve",shoulder,s,lean+0.31*reload_motion)
 	_print("scarf",origin+Vector2(-74,89).rotated(lean)*s,s,lean+sin(clock*4.5)*0.076+step*0.15)
-	if model.look.id=="barlow":
-		_print("pot",origin,s,lean-0.03*kick)
+	# Each head rotates around its neck, keeping the collar planted through recoil.
+	var id := model.look.id
+	if id=="barlow":
+		_print("pot",origin,s,lean-0.03*kick+0.09*reload_motion)
 	else:
-		_print(model.look.id+"_head",origin+Vector2(0,14)*s,s*0.86,lean)
-	if kick>0.48:
+		var tilt := 0.14*reload_motion-0.05*kick
+		var offset := Vector2(0,11)
+		var k := s*0.86
+		match id:
+			"marsh":
+				offset=Vector2(-7,4)
+				tilt+=0.13*rise-0.065+0.03*sin(clock*2.8)
+			"mo":
+				offset=Vector2(-4,1)
+				tilt+=0.08*rise+0.02*sin(clock*3.3)
+				k=s*0.94
+			"whitlock":
+				offset=Vector2(-5,3)
+				tilt+=0.12*rise+0.035*sin(clock*5.6)-0.16*kick
+		var neck := Vector2(28,110)*k
+		var pivot := origin+(offset*s+neck).rotated(lean)-neck.rotated(lean+tilt)
+		_print(id+"_head",pivot,k,lean+tilt)
+		if id=="mo":
+			_part("mo_wrap",origin+Vector2(-14,115).rotated(lean)*s,s,lean)
+			if rise>0.3 and fmod(clock,3.7)>0.12 and model._flash<0.06:
+				_part("mo_eye",pivot+Vector2(26,-26).rotated(lean+tilt)*k,k,lean+tilt)
+		elif id=="marsh":
+			_part("captain",origin+Vector2(-7,119).rotated(lean)*s,s,lean)
+		elif id=="whitlock":
+			var glint := 1.0-absf(fmod(clock,2.7)-1.35)*6.0
+			if glint>0:
+				_part("lens_glint",pivot+Vector2(24,-40).rotated(lean+tilt)*k,k*glint,clock)
+	if kick>0.26:
 		_part("spark",muzzle,s*(0.74+kick*0.37),angle-0.35)
 		for i in 6:
 			var a := angle+i*1.37
@@ -516,7 +563,46 @@ func _soldier(actor: Node3D, unit: float) -> void:
 	if m.is_speaking() and m._bubble != null:
 		speech.append([head-Vector2(0,110*s+55),m._bubble.text,team])
 
+# Derive effects from simulation signals. Keep all paths deterministic so
+# drawing extra frames cannot affect the match's random number sequence.
+func _cover_hit(block: CoverBlock) -> void:
+	var left := roundi(block.height()/block.row_height)
+	var old: int = rows_before.get(block,CoverBlock.ROWS)
+	rows_before[block]=left
+	if left<old:
+		breaks.append([block.global_position+Vector3.UP*block.height(),clock,left==0])
+
+func _fragments() -> void:
+	for entry in breaks:
+		var anchor: Vector3=entry[0]
+		var z := distance_z(anchor)
+		if z<0.6:
+			continue
+		var age: float=clock-entry[1]
+		var size := clampf(focal/z,40,205)
+		var center := project(anchor)
+		var power := 1.0 if entry[2] else 0.63
+		var fade := 1.0-smoothstep(0.21,0.67,age)
+		for j in 3:
+			var at := center+Vector2((j-1)*(0.48+age*0.7),-0.12-age*(0.62 if j==1 else 0.32))*size
+			var radius := size*(0.47+age*1.58)*power*fade
+			_place("dust",at,Vector2(radius*1.5,radius),0.13*(j-1))
+		for i in 10:
+			var velocity := Vector2((i-4.5)*0.78,-2.4-sin(2.8*i)*1.64)
+			var path := (velocity*age+Vector2.DOWN*7.3*age*age)*power
+			if path.y<0.19:
+				_part("chip",center+path*size,0.0032*size*fade*power,age*(7+i*0.75)+i)
+	if match_state.player.is_zoomed():
+		return
+	for shell in casings:
+		var age: float=clock-shell[0]
+		var k := canvas.y/900.0
+		var speed: float=shell[2]
+		var offset := Vector2((285+speed*71)*age,age*(-485+speed*125+1130*age))*k
+		_part("brass",shell[1]*canvas+offset,k*0.74*(1.0-smoothstep(0.49,0.65,age)),age*16.0+speed)
+
 func _fx() -> void:
+	_fragments()
 	for t in streaks:
 		if distance_z(t[1]) <= 0.1:
 			continue

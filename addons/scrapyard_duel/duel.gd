@@ -4,6 +4,14 @@ const Bay = preload("res://addons/scrapyard_duel/bay.gd")
 const BayHud = preload("hud.gd")
 var bay: Bay
 
+func _unhandled_input(event: InputEvent) -> void:
+	if mode==Mode.SETUP and difficulty==null:
+		var panel := hud as BayHud
+		if panel.album.collection and panel.gallery.handle(event):
+			get_viewport().set_input_as_handled()
+			return
+	super._unhandled_input(event)
+
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "HudLayer"
