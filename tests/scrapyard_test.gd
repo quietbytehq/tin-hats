@@ -41,6 +41,72 @@ func _press(action: StringName) -> InputEventAction:
 	event.pressed=true
 	return event
 
+func _field_test(scene: PackedScene) -> void:
+	var duel:Duel=scene.instantiate()
+	duel.persist=false
+	root.add_child(duel)
+	duel.begin(1,0.0)
+	var v:=duel.get_node("World/Illustration") as Bay
+	var foe:=duel.enemy
+	duel._think_left=100.0
+	duel.energy[0]=300.0
+	duel.energy[1]=300.0
+	var a:=duel.deploy(0,"infantry",0)
+	var b:=duel.deploy(0,"infantry",1)
+	var guard:=duel.deploy(1,"defender",2)
+	check(guard.model._weapon=="Pistol","defender spawns with pistol")
+	check(duel.player.model._weapon==duel.player.current_weapon().data.model_name,"initial player weapon")
+	a.waypoint_index=1
+	check(duel._lane_pressure(0)>duel._lane_pressure(1),"flanker has priority")
+	duel.difficulty.counters_lanes=false
+	check(duel._lane_pressure(0)==duel._lane_pressure(1),"recruit keeps unbiased choice")
+	duel.difficulty.counters_lanes=true
+	duel.difficulty.defender_share=1.0
+	duel.energy[1]=50
+	duel._enemy_think()
+	check(duel.lane_count(1,0)==1 and duel.energy[1]==0,"urgent affordable counter")
+	foe.phase=AiCommander.Phase.AIMING
+	foe._target=a
+	a.health.apply_damage(5000)
+	foe._process(0.01)
+	check(foe._target!=a and foe._aim_left>0,"acquire a live target and aim again")
+	foe.phase=AiCommander.Phase.BURST
+	foe._target=a
+	foe._process(0.01)
+	check(foe.phase==AiCommander.Phase.DUCKED,"lost target ends burst")
+	guard.state=Troop.State.HOLD
+	guard._target=a
+	guard._fire=Troop.Fire.BURST
+	guard._hold(0.01)
+	check(guard._fire==Troop.Fire.DUCKED and guard._target==null,"troop stops attacking dead target")
+	foe.active=false
+	foe.current_cover().take_hit(5000,"cover",Vector3.ZERO)
+	await create_timer(0.09).timeout
+	v.compose()
+	check(v.layers.any(func(item): return item[0]=="flare"),"cover collapse flash")
+	check(v.layers.any(func(item): return item[0]=="smoulder"),"cover smoke")
+	check(foe.health.health==foe.health.max_health and b.is_alive(),"no area damage")
+	if v.album.ready:
+		for i in 4:
+			Duel.commander_index=i
+			duel._dress_player()
+			var model:=duel.player.model
+			model._blink_in=-0.03
+			model._flash=0.12
+			v.compose()
+			var sleeve:String=["@sleeve","@marsh_arm","@whitlock_arm","@mo_arm"][i]
+			check(v.layers.any(func(item):return item[0]==sleeve),"uniform "+model.look.id)
+			check(v.layers.any(func(item):return item[0]=="shock"),"reaction "+model.look.id)
+		for level in ["recruit","normal","veteran"]:
+			foe.model.apply_look(Cast.enemy_commander(level))
+			v.compose()
+			var coat:String="@tunic" if level=="normal" else "@"+foe.model.look.id+"_coat"
+			check(v.layers.any(func(item):return item[0]==coat),"enemy coat "+level)
+	Duel.commander_index=0
+	duel.queue_free()
+	await process_frame
+	await process_frame
+
 func _sight_test(scene: PackedScene) -> void:
 	var duel: Duel=scene.instantiate()
 	duel.persist=false
@@ -274,6 +340,7 @@ func _initialize() -> void:
 		duel.queue_free()
 		await process_frame
 		await process_frame
+	await _field_test(scene)
 	await _sight_test(scene)
 	await _flow()
 	await create_timer(0.4).timeout

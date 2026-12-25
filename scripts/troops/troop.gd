@@ -55,10 +55,9 @@ func setup(troop_data: TroopData, troop_team: int, troop_lane: int, owner_battle
 	var colour := Build.GREEN if team == 0 else Build.BLUE
 	model = SoldierModel.new()
 	add_child(model)
-	model.setup(colour, 1.0, Cast.for_troop(data.id))
+	model.setup(colour, 1.0, Cast.for_troop(data.id), "Pistol" if data.has_shield else "AK")
 	model.moving = true
 	if data.has_shield:
-		model.set_weapon("Pistol")
 		var shield := Node3D.new()
 		shield.add_child(Build.box(Vector3(0.8, 1.15, 0.07), colour.darkened(0.35)))
 		var stripe := Build.box(Vector3(0.8, 0.16, 0.08), Color.WHITE)
@@ -196,6 +195,10 @@ func _advance(delta: float) -> void:
 func _hold(delta: float) -> void:
 	_hold_time += delta
 	var low := 0.0 if has_cover() else 0.65
+	if _fire!=Fire.DUCKED and (not is_instance_valid(_target) or not _target.call("is_alive") or global_position.distance_to(_target.global_position)>data.attack_range):
+		_target=null
+		_fire=Fire.DUCKED
+		_cycle_left=data.cycle_time*0.5
 	match _fire:
 		Fire.DUCKED:
 			stance = move_toward(stance, low, delta / 0.2)

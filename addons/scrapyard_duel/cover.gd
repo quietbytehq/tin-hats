@@ -53,4 +53,4 @@ func _draw() -> void:
 	p.block(0,825,1600,5,P.GOLD)
 	p.word("ESC   QUIT",46,872,22)
 	p.word("QUIETBYTE",800,875,28,P.GOLD,1)
-	p.word("ART PREVIEW",1554,872,22,P.CREAM,2)
+	p.word("PLAYTEST   "+str(ProjectSettings.get_setting("application/config/version")),1554,872,22,P.CREAM,2)

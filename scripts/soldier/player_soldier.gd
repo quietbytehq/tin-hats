@@ -65,11 +65,10 @@ func setup(slot_positions: Array[Vector3], cover_blocks: Array[CoverBlock], star
 	model = SoldierModel.new()
 	model.name = "Model"
 	add_child(model)
-	model.setup(Build.GREEN, 1.0, Cast.commanders()[0])
 
 	for data in WeaponLibrary.starter_set():
 		weapons.append(WeaponState.new(data))
-	model.set_weapon(current_weapon().data.model_name)
+	model.setup(Build.GREEN, 1.0, Cast.commanders()[0], current_weapon().data.model_name)
 
 
 func current_weapon() -> WeaponState:

@@ -391,6 +391,17 @@ func _update_lane() -> void:
 	_lane_marker.position.x = lerpf(_lane_marker.position.x, Battlefield.LANE_X[best], 0.35)
 
 
+## Weight a flanking squad more heavily than a new arrival. Recruit keeps
+## choosing uniformly. Lane caps and command energy are checked separately.
+func _lane_pressure(lane: int) -> float:
+	if not difficulty.counters_lanes:
+		return 0.0
+	var pressure := -float(lane_count(1,lane))
+	for troop in alive_troops(0):
+		if troop.lane==lane:
+			pressure += 1.75 if troop.has_advanced() else 1.0
+	return pressure
+
 ## The computer commander's deployment decision.
 func _enemy_think() -> void:
 	if alive_troops(1).size() >= MAX_TROOPS:
@@ -400,9 +411,7 @@ func _enemy_think() -> void:
 	for lane in Battlefield.LANE_X.size():
 		if lane_count(1, lane) >= MAX_PER_LANE:
 			continue
-		var threat := 0.0
-		if difficulty.counters_lanes:
-			threat = float(lane_count(0, lane) - lane_count(1, lane))
+		var threat := _lane_pressure(lane)
 		if threat > best_threat + 0.01:
 			best_threat = threat
 			lanes = [lane]
@@ -418,6 +427,8 @@ func _enemy_think() -> void:
 	var id := "infantry"
 	if not has_defender and randf() < difficulty.defender_share:
 		id = "defender"
+	if best_threat>0 and id=="defender" and energy[1]<TroopLibrary.by_id(id).cost:
+		id="infantry"
 	if energy[1] >= TroopLibrary.by_id(id).cost:
 		deploy(1, id, lane)
 

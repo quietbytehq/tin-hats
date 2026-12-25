@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.7 - private Linux play-test
+
+- Added Tin Ace branding, illustrated menus, the roster gallery and match reports.
+- Updated all seven active commanders with distinct uniform layers, poses and face animation.
+- Added weapon transitions, threat indicators, cover and troop effects in Scrapyard Bay.
+- Improved flanking responses and target loss handling in both duels.
+- Fixed redundant weapon creation and skipped scenery hidden by the illustrated arena.
+- Private art stays outside Git. This version is for local play-testing only.
+
 ## 0.0.6 - private Linux play-test
 
 - Added Scrapyard Bay as a separate illustrated duel with a new HUD and animated characters.

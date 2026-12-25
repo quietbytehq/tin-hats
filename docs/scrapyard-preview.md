@@ -16,7 +16,7 @@ The preview extends Duel. The original Godot simulation owns the camera, movemen
 
 The private source preview uses six supplied sheets from `assets/private_scrapyard/` (01-green.png, 02-blue.png, 03-green.png, 04-blue.png, 05-barlow.png and 06-scrapyard.png). The title, portraits and battlefield use polygon cutouts from these sheets. Barlow has separate moving parts for the shoulder view. The sheets stay outside Git. A clean checkout uses the vector fallback. Keep the illustrated preview private pending art and distribution review.
 
-The roster index keeps all 24 identities. The player has four choices and the AI has three. The remaining identities have no invented combat values or unlock requirements. The art currently uses shared team body parts with individual commander heads. It needs human art and motion review before wider production.
+The roster index keeps all 24 identities. The player has four choices and the AI has three. The remaining identities have no invented combat values or unlock requirements. The seven commanders use separate uniform and portrait layers with shared weapon and arm animations. It needs human art and motion review before wider production.
 
 ## Review checklist
 

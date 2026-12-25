@@ -308,13 +308,63 @@ func _pier() -> void:
 	if distance_z(mark)>0.5:
 		_part("lane",project(mark),0.005*focal/distance_z(mark))
 
+# Positions use the same local pixel origins as the seven head meshes.
+const FEATURES := {
+	"barlow":[Vector2(57,-4),Vector2(81,52),0.55,0.6],
+	"marsh":[Vector2(37,-1),Vector2(80,41),0.86,0.78],
+	"whitlock":[Vector2(23,-25),Vector2(65,73),0.52,0.56],
+	"mo":[Vector2(26,-25),Vector2(71,20),0.78,0.6],
+	"pip":[Vector2(-11,4),Vector2(29,65),0.67,1.1],
+	"grumble":[Vector2(-6,-45),Vector2(44,-6),0.62,0.81],
+	"vex":[Vector2(19,18),Vector2(43,87),0.8,0.64]
+}
+
+func _expression(m: SoldierModel,center: Vector2,k: float,angle: float,flip:=1.0) -> void:
+	var id:=m.look.id
+	var pose: Array=FEATURES[id]
+	var shut:=m._blink_in<0 or m._flash>0 or m.down>0
+	var axis:=Vector2(flip,1.0)
+	if shut and id!="mo":
+		_part("lid",center+(pose[0]*axis).rotated(angle)*k,pose[2]*k,angle,flip)
+		if id=="whitlock":
+			_part("lid",center+Vector2(95,-25).rotated(angle)*k,k*0.52,angle)
+	var mouth: Vector2=center+(pose[1]*axis).rotated(angle)*k
+	var syllable:=0.5+0.5*sin(32*clock+sin(11*clock))
+	if m.is_speaking() and not shut and syllable>0.26:
+		_place("speech",mouth,Vector2(52*flip,10+17*syllable)*k*float(pose[3]),angle)
+	if id=="barlow":
+		_print("biscuit",mouth+Vector2(10,0).rotated(angle)*k,k,angle+0.18*syllable if m.is_speaking() else angle)
+	if m._flash>0:
+		_part("shock",center+Vector2(-64*flip,-98)*k,k*(0.62+m._flash*2.4),angle-0.12)
+
+func _jacket(id:String,origin:Vector2,s:float,lean:float,step:float) -> void:
+	# Separate body, equipment, upper arm and collar pivots.
+	var pack_angle:=lean-step*0.05
+	if id!="barlow":
+		_print("rear",origin+Vector2(0,148).rotated(lean)*s,s*(1.05 if id=="mo" else 0.87),lean)
+	match id:
+		"barlow":
+			_print("rear",origin+Vector2(16,153).rotated(lean)*s,s,lean)
+			_print("pack",origin+Vector2(-24,191).rotated(lean)*s,s,pack_angle)
+		"marsh":
+			_print("marsh_coat",origin+Vector2(8,156).rotated(lean)*s,s*1.28,lean,-1.0)
+			_print("pack",origin+Vector2(-34,210).rotated(lean)*s,s*0.76,pack_angle,1,Color("adbbaa"))
+		"whitlock":
+			_print("whitlock_coat",origin+Vector2(-8,152).rotated(lean)*s,s*1.21,lean,-1.0)
+			_print("pack",origin+Vector2(-27,207).rotated(lean)*s,s*0.8,pack_angle)
+			_print("tools",origin+Vector2(-69,206).rotated(lean)*s,s*1.17,pack_angle)
+		"mo":
+			_print("mo_coat",origin+Vector2(23,183).rotated(lean)*s,s*1.04,lean)
+
 func _hero(model: SoldierModel, head: Vector2, size: float, lean: float, kick: float, step: float, cheer: float) -> void:
 	var w := match_state.player.current_weapon()
 	var progress := w.reload_fraction()
 	var reload_motion := smoothstep(0.0,0.34,progress)*(1.0-smoothstep(0.67,1.0,progress))
 	var cycle := smoothstep(0.18,0.48,progress)*(1.0-smoothstep(0.52,0.79,progress))
 	var rise := model.stance
-	var bob := sin(clock*3.4)*2.0
+	var id:=model.look.id
+	var pace:float={"barlow":3.4,"mo":2.5,"marsh":3.9,"whitlock":4.5}.get(id,3.4)
+	var bob := sin(clock*pace)*2.0+absf(step)*3.0+sin(PI*rise)*6.0
 	var s := size*0.94
 	var origin := head+Vector2(-17*step,bob-76+10*reload_motion)*s
 	var shoulder := origin+Vector2(94,127).rotated(lean)*s
@@ -324,8 +374,8 @@ func _hero(model: SoldierModel, head: Vector2, size: float, lean: float, kick: f
 	angle+=0.83*holster+0.42*travel
 	shoulder+=Vector2(-12,21).rotated(lean)*s*holster
 	var grip := shoulder+Vector2(23-10*kick,-45).rotated(angle)*s
-	_print("rear",origin+Vector2(16,153).rotated(lean)*s,s,lean)
-	_print("pack",origin+Vector2(-24,191).rotated(lean)*s,s,lean-step*0.045)
+	grip+=Vector2(-7*cycle,5*reload_motion).rotated(angle)*s
+	_jacket(id,origin,s,lean,step)
 	var skin := Color("c09381") if model.look.id=="marsh" else Color.WHITE
 	_print("arms",shoulder,s,angle,1.0,skin)
 	eject=grip+Vector2(44,-38).rotated(angle)*s
@@ -343,12 +393,29 @@ func _hero(model: SoldierModel, head: Vector2, size: float, lean: float, kick: f
 	if w.data.id=="eagle" or (w.data.id=="raptor" and progress>0.15 and progress<0.83):
 		_part("mag",grip+Vector2(41,2+77*cycle).rotated(axis)*s,s*0.8,axis-0.2*cycle)
 	_print("rifle",grip,s,angle)
-	_print("sleeve",shoulder,s,lean+0.31*reload_motion)
-	_print("scarf",origin+Vector2(-74,89).rotated(lean)*s,s,lean+sin(clock*4.5)*0.076+step*0.15)
+	if cycle>0.05:
+		var hand:=Vector2(54,19+68*cycle).rotated(axis)
+		_part("glove",grip+hand*s,s*0.69,axis-0.38*cycle)
+	var arm_angle:=lean+0.31*reload_motion+0.06*travel-0.04*kick
+	match id:
+		"barlow":
+			_print("sleeve",shoulder,s,arm_angle)
+			_print("scarf",origin+Vector2(-74,89).rotated(lean)*s,s,lean+sin(clock*4.5)*0.076+step*0.15)
+		"marsh":
+			_print("marsh_arm",shoulder+Vector2(0,8)*s,s*1.14,arm_angle,-1.0)
+		"mo":
+			_print("mo_arm",shoulder+Vector2(7,12)*s,s*1.09,arm_angle,-1.0)
+		"whitlock":
+			_print("whitlock_arm",shoulder+Vector2(0,3)*s,s*0.98,arm_angle,-1.0)
 	# Each head rotates around its neck, keeping the collar planted through recoil.
-	var id := model.look.id
 	if id=="barlow":
-		_print("pot",origin,s,lean-0.03*kick+0.09*reload_motion)
+		var angle_head := lean-0.03*kick+0.09*reload_motion
+		if rise<0.35 and not model.moving:
+			var center:=origin+Vector2(-7,-7)*s
+			_print("barlow_side",center,s,angle_head)
+			_expression(model,center,s,angle_head)
+		else:
+			_print("pot",origin,s,angle_head)
 	else:
 		var tilt := 0.14*reload_motion-0.05*kick
 		var offset := Vector2(0,11)
@@ -367,9 +434,10 @@ func _hero(model: SoldierModel, head: Vector2, size: float, lean: float, kick: f
 		var neck := Vector2(28,110)*k
 		var pivot := origin+(offset*s+neck).rotated(lean)-neck.rotated(lean+tilt)
 		_print(id+"_head",pivot,k,lean+tilt)
+		_expression(model,pivot,k,lean+tilt)
 		if id=="mo":
-			_part("mo_wrap",origin+Vector2(-14,115).rotated(lean)*s,s,lean)
-			if rise>0.3 and fmod(clock,3.7)>0.12 and model._flash<0.06:
+			_print("mo_collar",origin+Vector2(15,138).rotated(lean)*s,s*0.79,lean)
+			if rise>0.3 and model._blink_in>=0 and model._flash<=0:
 				_part("mo_eye",pivot+Vector2(26,-26).rotated(lean+tilt)*k,k,lean+tilt)
 		elif id=="marsh":
 			_part("captain",origin+Vector2(-7,119).rotated(lean)*s,s,lean)
@@ -468,6 +536,42 @@ func _wall(block: CoverBlock) -> void:
 	var key := "blue" if block.position.z<0 else "green"
 	_place(key,top-span*0.17,Vector2(span.length()*0.34,clampf(span.length()*0.042,3,10)),span.angle())
 
+func _troop_pose(t:Troop,foot:Vector2,head:Vector2,chest:Vector2,s:float,lean:float,step:float) -> void:
+	var blue:=t.team==1
+	var dir:=-1.0 if blue else 1.0
+	var model:=t.model
+	var run:=t.state==Troop.State.ADVANCE
+	var lift:=absf(step)*10 if run else 0.0
+	var load_angle:=0.17*step if run else -model.stance*0.24
+	var kick:=clampf((t._shot_left-t.data.burst_spacing+0.14)/0.14,0,1) if not run and t.is_alive() else 0.0
+	var collar:=head+Vector2(0,104-lift).rotated(lean)*s
+	var pivot:=collar+Vector2(dir*(52-22*kick),-9-lift).rotated(lean)*s
+	var line:=lean+dir*(load_angle-0.19*kick)
+	var tint:=Color("ffae85") if model._flash>0 else Color.WHITE
+	var age:=t._run_time
+	if run and age>0 and age<0.57:
+		var ring:=smoothstep(0,0.57,age)
+		_place("wave",foot,Vector2(365*ring,80*(1-ring))*s)
+	if run and absf(step)>0.44:
+		_part("dust",foot+Vector2(70*step,0)*s,0.28*s*absf(step),step*0.22)
+	_part("bbody" if blue else "gbody",chest,s*0.83,lean,dir)
+	_part("neck",head.lerp(collar,0.6),s*0.91,lean,dir)
+	_print("bluevest" if blue else "runner",collar,2.91*s if blue else 1.67*s,lean+step*0.045,1,tint)
+	if t.data.has_shield:
+		_part("shield",pivot+Vector2(0,44)*s,s,lean+dir*(0.1+0.08*step))
+	elif not run and t.is_alive():
+		_part("raptor",pivot,0.57*s,line,dir)
+		_part("glove",pivot+Vector2(38*dir,9).rotated(line)*s,0.57*s,line,dir)
+	_print("bluehat" if blue else "greenhat",head,s*4.1 if blue else s*2.81,lean+0.065*step-dir*0.1*kick,1,tint)
+	if not t.is_alive():
+		return
+	if kick>0.35:
+		_part("spark",pivot+Vector2(103*dir,-7).rotated(line)*s,s*0.72,line,dir)
+	var hp_span:=clampf(220*s,32,72)
+	_place("blue" if blue else "green",head-Vector2(hp_span/2,110*s+5),Vector2(hp_span*t.health.health/t.health.max_health,6))
+	if model.is_speaking() and model._bubble!=null:
+		speech.append([head-Vector2(0,115*s+59),model._bubble.text,t.team])
+
 func _soldier(actor: Node3D, unit: float) -> void:
 	var m: SoldierModel = actor.get("model")
 	var team: int = actor.get("team")
@@ -509,7 +613,7 @@ func _soldier(actor: Node3D, unit: float) -> void:
 		else:
 			head.y += 12.0*s
 	var drop := m.down
-	var lean := dir*(drop*1.48 + step*0.06 + m._flash*0.9 - kick*0.08)
+	var lean := dir*(drop*1.48 + step*0.06 + maxf(0,m._flash)*0.9 - kick*0.08)
 	if drop>0:
 		chest = foot+Vector2(dir*120*drop,-210*(1-drop)-36)*s
 		head = chest+Vector2(0,-147*s).rotated(lean)
@@ -532,26 +636,25 @@ func _soldier(actor: Node3D, unit: float) -> void:
 		if dug_in:
 			continue
 		var hip := chest+Vector2(side*42,54-maxf(0,step*side)*21)*s
+		if album.ready and actor is Troop and m.moving:
+			# The planted boot stays on the baseline while the opposite knee lifts.
+			var stride_angle:float=side*(0.16+step*0.48)
+			var leg:=Vector2(-12*side,96).rotated(stride_angle)*1.42*s
+			var knee:=foot+Vector2(side*(35+step*43),-maxf(0,step*side)*25)*s-leg
+			# Join the moving lower leg to the pelvis even at full extension.
+			var thigh:=knee-hip
+			if thigh.length()>s:
+				_place(prefix+"leg",hip,Vector2(82*s,thigh.length()*1.35),thigh.angle()-PI/2)
+			hip=knee
 		if drop>0:
 			hip = chest+Vector2(side*42,69).rotated(lean)*s
 		if album.ready and actor is Troop:
-			_print("stride",hip,1.42*s,lean+side*(0.25+step*0.6),side,Color("8da3ef") if blue else Color.WHITE)
+			_print("stride",hip,1.42*s,lean+side*(0.16+step*0.48),side,Color("8da3ef") if blue else Color.WHITE)
 		else:
 			_part(prefix+"leg",hip,s,lean+side*(0.13+step*0.59),dir)
 	chest.y += breath
 	if album.ready and actor is Troop:
-		var collar := head+Vector2(0,104).rotated(lean)*s
-		_part(prefix+"body",chest,s*0.83,lean,dir)
-		_part("neck",head.lerp(collar,0.6),s*0.91,lean,dir)
-		_print("bluevest" if blue else "runner",collar,2.91*s if blue else 1.67*s,lean)
-		_print("bluehat" if blue else "greenhat",head,s*4.1 if blue else s*2.81,lean)
-		if actor.data.has_shield:
-			_part("shield",chest+Vector2(49*dir,38)*s,s*0.98)
-		if actor.is_alive():
-			var hp_span:=clampf(220*s,32,72)
-			_place("blue" if blue else "green",head-Vector2(hp_span/2,110*s+5),Vector2(hp_span*actor.health.health/actor.health.max_health,6))
-		if m.is_speaking() and m._bubble!=null:
-			speech.append([head-Vector2(0,115*s+59),m._bubble.text,team])
+		_troop_pose(actor,foot,head,chest,s,lean,step)
 		return
 	_part(prefix+"body",chest,s,lean,dir)
 	_part("neck",head.lerp(chest,0.56),s,lean,dir)
@@ -596,8 +699,12 @@ func _soldier(actor: Node3D, unit: float) -> void:
 	if id=="barlow":
 		_part("scarf",chest+Vector2(5,-55)*s,s,lean+0.09*sin(clock*5)+step*0.17)
 	if album.ready and actor==match_state.enemy:
-		_print("tunic",head+Vector2(-8,127).rotated(lean)*s,0.82*s,lean,-1.0)
-		_print(id+"_head",head,(1.04 if id=="grumble" else 0.82)*s,lean,-1.0)
+		var coat := "tunic" if id=="grumble" else id+"_coat"
+		var scale_head := (1.04 if id=="grumble" else 0.82)*s
+		var tilt := lean+m.aim_yaw*0.12
+		_print(coat,head+Vector2(-8,127).rotated(lean)*s,0.82*s,lean,-1.0)
+		_print(id+"_head",head,scale_head,tilt,-1.0)
+		_expression(m,head,scale_head,tilt,-1.0)
 	else:
 		_part(face,head,s,lean+breath*0.006)
 	if id=="barlow" and fmod(clock,3.7)>3.56:
@@ -632,6 +739,22 @@ func _fragments() -> void:
 		var center := project(anchor)
 		var power := 1.0 if entry[2] else 0.63
 		var fade := 1.0-smoothstep(0.21,0.67,age)
+		# Only a final row collapse creates the blast. All effects are cosmetic.
+		if entry[2]:
+			if age<0.21:
+				var intensity:=sin(PI*age/0.21)
+				_part("flare",center+Vector2.UP*size*0.41,intensity*size*0.011,age*1.8)
+			for i in 4:
+				var u:=age-0.052*i
+				if u<=0.0:
+					continue
+				var plume:=Vector2((i-1.5)*(0.23+u),-0.04-u*(1.3+0.17*i))
+				_part("smoulder",center+plume*size,0.009*size*sqrt(u)*fade,i*0.23)
+			for i in 6:
+				var dir:=Vector2.from_angle(-0.2-0.54*i)
+				var pos:=center+dir*size*(0.27+age*3.7)+Vector2.DOWN*size*4.1*age*age
+				if pos.y<center.y:
+					_place("hot",pos,Vector2(0.16,0.037)*size*fade,dir.angle()+age*7)
 		for j in 3:
 			var at := center+Vector2((j-1)*(0.48+age*0.7),-0.12-age*(0.62 if j==1 else 0.32))*size
 			var radius := size*(0.47+age*1.58)*power*fade

@@ -31,9 +31,12 @@ func place(node: Node3D, at: Vector3) -> Node3D:
 
 ## Options: "field_cover" (bool), "crates" (bool), "commander_cover_hp" (float).
 func build(options: Dictionary) -> void:
-	_build_environment()
+	var illustrated: bool = options.get("illustrated", false)
+	if not illustrated:
+		_build_environment()
 	_build_ground()
-	_build_scenery()
+	if not illustrated:
+		_build_scenery()
 	var cover_hp: float = options.get("commander_cover_hp", 320.0)
 	for x in SLOT_X:
 		green_slots.append(Vector3(x, 0.0, BASE_Z))

@@ -4,9 +4,10 @@ Tin Hats is a cover-based tactical shooter by QuietByte for offline and
 local network play, built with Godot 4.7. Green Force against Blue Force.
 No accounts, no subscriptions, no internet required.
 
-**0.0.6 private play-test.** Choose 1 for training, 2 for Commander Duel or
+**0.0.7 private play-test.** Choose 1 for training, 2 for Commander Duel or
 3 for the illustrated Scrapyard Bay preview. Choose your commander with A/D,
 then press Enter for Normal or 1/2/3 for Recruit, Normal or Veteran.
+Press R at Scrapyard selection to browse the roster. A/D turns pages and Q returns.
 Both duel modes use the same offline gameplay. LAN play is still in development.
 
 ## Documents
@@ -38,7 +39,7 @@ In a Commander Duel, troops are deployed into the lane you are aiming at
     godot --path .                                           # run
     sh tests/run_all.sh                                      # headless tests
     godot --headless --path . --export-release "Linux" build/linux/tin-hats.x86_64
-    packaging/build_linux.sh 0.0.6                           # tar.gz, .deb, AppImage
+    packaging/build_linux.sh 0.0.7                           # tar.gz, .deb, AppImage
 
 ## Layout
 

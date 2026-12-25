@@ -19,6 +19,9 @@ func _init(target: CanvasItem) -> void:
 	title.spacing_glyph = -1
 
 func block(x: float,y: float,w: float,h: float,c: Color,skew := 0.0) -> void:
+	# Subpixel remnants of an exhausted bar can round to identical vertices.
+	if w<0.1 or h<0.1:
+		return
 	ink.draw_colored_polygon(PackedVector2Array([Vector2(x+skew,y),Vector2(x+w+skew,y),Vector2(x+w,y+h),Vector2(x,y+h)]),c)
 
 func word(txt: String, x: float, y: float, size: int, color := CREAM, align := 0, stroke := 0, heavy := true) -> void:

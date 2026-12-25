@@ -12,6 +12,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 	super._unhandled_input(event)
 
+func _field_options() -> Dictionary:
+	var options := super._field_options()
+	options.illustrated=true
+	return options
+
 func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "HudLayer"

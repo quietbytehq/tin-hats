@@ -67,7 +67,8 @@ var _rig_path := ""
 var _weapon := "AK"
 
 
-func setup(colour: Color, size: float = 1.0, character: CharacterLook = null) -> void:
+func setup(colour: Color, size: float = 1.0, character: CharacterLook = null, initial_weapon := "AK") -> void:
+	_weapon = initial_weapon
 	_colour = colour
 	_pivot = Node3D.new()
 	add_child(_pivot)
@@ -184,6 +185,8 @@ func total_size() -> float:
 
 
 func set_weapon(gun_name: String) -> void:
+	if _gun_holder != null and gun_name == _weapon:
+		return
 	_weapon = gun_name
 	if _gun_holder != null:
 		_gun_holder.queue_free()

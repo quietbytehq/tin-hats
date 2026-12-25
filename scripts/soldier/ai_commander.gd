@@ -135,6 +135,18 @@ func _process(delta: float) -> void:
 		stance = move_toward(stance, 0.0, delta / 0.2)
 		model.stance = stance
 		return
+	# A target lost mid-burst costs a fresh aim interval. Never fire
+	# immediately at a replacement or replenish a burst in progress.
+	if phase==Phase.AIMING or phase==Phase.BURST:
+		if not is_instance_valid(_target) or not _target.call("is_alive"):
+			if phase==Phase.BURST:
+				_duck(1.0)
+			else:
+				_target=battle.call("pick_commander_target")
+				if _target==null:
+					_duck(0.6)
+				else:
+					_aim_left=settings.aim_time
 	match phase:
 		Phase.DUCKED:
 			stance = move_toward(stance, 0.0, delta / 0.2)

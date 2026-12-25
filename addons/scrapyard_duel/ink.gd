@@ -29,6 +29,16 @@ func _init() -> void:
 	_details()
 
 func _details() -> void:
+	add("flare",232,205,116,103,"""
+<path d="M5 108L72 83L42 25L104 59L134 5L148 64L212 29L178 89L228 112L171 131L205 193L138 154L102 199L92 153L19 176L55 126Z" fill="#ff5820" stroke-width="7"/>
+<path d="M28 107L93 92L73 56L113 81L130 37L137 85L185 63L159 103L201 114L142 123L173 160L124 139L107 173L96 132L52 151L77 116Z" fill="#ffcb17" stroke="none"/>
+<path d="M65 104L111 94L130 67L129 103L163 110L124 118L111 145L103 116Z" fill="#fffde4" stroke="none"/>""")
+	add("smoulder",167,113,84,92,"""<path d="M14 93Q-3 69 27 56Q15 15 54 24Q85 -9 108 22Q145 15 138 52Q176 66 151 93Q115 111 80 96Q48 112 14 93Z" fill="#56506a" fill-opacity=".52" stroke="none"/>
+<path d="M27 66Q25 50 40 44Q33 25 61 33Q87 3 108 33Q137 26 132 57Q115 43 100 53Q80 30 61 57Q43 50 27 66Z" fill="#fff2d2" fill-opacity=".66" stroke="none"/>""")
+	add("speech",52,26,26,13,'<path d="M2 9Q22 4 50 7Q36 30 16 21Z" fill="#4b2026"/><path d="M7 8L46 7L39 12L15 12Z" fill="#fff2d1" stroke="none"/><path d="M17 19Q26 14 33 20" fill="#f26d64" stroke="none"/>',2.5)
+	add("lid",62,26,31,13,'<path d="M3 11Q29 -1 59 12Q30 32 3 11Z" fill="#dc914e" stroke="none"/><path d="M3 11Q30 22 58 11" fill="none"/>',3.8)
+	add("shock",77,59,38,53,'<path d="M7 14L28 39L19 6ZM43 31L57 7L45 3ZM54 44L72 34L69 22Z" fill="#ffdd37"/>',3)
+	add("wave",157,53,78,26,'<ellipse cx="78" cy="26" rx="72" ry="20" fill="none" stroke="#fff3cc" stroke-width="5" stroke-dasharray="48 9"/>',1)
 	add("drum",92,81,45,10,"""
 <path d="M11 4H77L87 25V62L72 77H16L4 66V21Z" fill="#53492f"/>
 <path d="M14 15H72V67H14Z" fill="#907031"/>
