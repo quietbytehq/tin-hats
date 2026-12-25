@@ -15,6 +15,13 @@ func proof(view: Bay, label: String) -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.is_empty():
 		return
+	if view.album.ready:
+		if DisplayServer.get_name()=="headless":
+			print("Private illustrated proofs need an active display. Skipping still ",label)
+			return
+		var live := root.get_texture().get_image()
+		check(live.save_png(args[0].path_join(label+".png"))==OK,"save gameplay "+label)
+		return
 	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d">' % [view.canvas.x,view.canvas.y]
 	for entry in view.layers:
 		var t: Transform2D = entry[1]
@@ -89,6 +96,12 @@ func _initialize() -> void:
 		quit(1)
 		return
 	check(d.mode==GameSession.Mode.SETUP,"setup")
+	if v.album.ready:
+		for key in ["barlow","mo","marsh","whitlock","grumble","pip","vex"]:
+			check(v.album.pieces.has(key) and v.album.faces.has(key),"identity "+key)
+			check(v.album.pieces.has("pot" if key=="barlow" else key+"_head"),"head "+key)
+		for key in ["rifle","sleeve","scarf","pack","crane","magnet","sunbag","steel"]:
+			check(v.album.pieces.has(key),"mesh "+key)
 	for i in 4:
 		Duel.commander_index=i
 		d._dress_player()

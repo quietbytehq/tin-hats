@@ -8,6 +8,11 @@ const MUTED := Color("9aa3ad")
 
 
 func _ready() -> void:
+	var cover := preload("res://addons/scrapyard_duel/cover.gd").new()
+	if cover.album.ready:
+		add_child(cover)
+		return
+	cover.free()
 	var background := ColorRect.new()
 	background.color = BACKGROUND
 	background.set_anchors_preset(Control.PRESET_FULL_RECT)

@@ -2,6 +2,8 @@ extends Node2D
 ## Camera space is shared by the painted view and the original physics query.
 ## A plate carries its own pivot. Characters use uniform scale throughout.
 const Ink = preload("ink.gd")
+const ArtBook = preload("album.gd")
+var album := ArtBook.new()
 var match_state: Duel
 var art := Ink.new()
 var camera: Camera3D
@@ -23,6 +25,22 @@ func _ready() -> void:
 	camera = match_state.rig.camera
 	process_priority = 50
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if album.ready:
+		var grade := ShaderMaterial.new()
+		var paint := Shader.new()
+		paint.code = """
+shader_type canvas_item;
+void fragment() {
+	vec3 rgb = COLOR.rgb;
+	float lum = dot(rgb, vec3(0.24,0.63,0.13));
+	rgb = mix(vec3(lum), rgb, 1.19);
+	rgb = (rgb-0.46)*1.06+0.46;
+	rgb += vec3(0.015,0.008,0.053)*(1.0-smoothstep(0.0,0.44,lum));
+	float grain = fract(52.982*fract(dot(floor(FRAGCOORD.xy),vec2(0.06711056,0.00583715))));
+	COLOR.rgb = clamp(rgb+0.028*(grain-0.5),0.0,1.0);
+}"""
+		grade.shader = paint
+		material = grade
 
 func player_shot(_data: WeaponData, origin: Vector3, target: Vector3, result: Dictionary, _normal: Vector3) -> void:
 	recoil = 0.12
@@ -53,13 +71,26 @@ func _part(key: String, point: Vector2, factor: float, angle := 0.0, flip := 1.0
 
 func _draw() -> void:
 	for item in layers:
+		if item.size()==3:
+			var rec: Array = album.pieces[str(item[0]).substr(1)]
+			draw_set_transform_matrix(item[1])
+			draw_polygon(rec[1],PackedColorArray([item[2]]),rec[2],rec[0])
+			continue
 		var plate: Array = art.plates[item[0]]
 		draw_set_transform_matrix(item[1])
 		draw_texture_rect(plate[2], Rect2(Vector2.ZERO,plate[0]),false)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
+	if match_state.player.is_zoomed():
+		return
 	var font := ThemeDB.fallback_font
+	var lane := 0
 	for line in speech:
 		var at: Vector2 = line[0]
+		# Keep chatter away from the sight and the player's face.
+		if lane>=2:
+			break
+		at=Vector2(canvas.x*(0.81 if line[2]==1 else 0.19),canvas.y*0.18+42*lane)
+		lane+=1
 		var width := font.get_string_size(line[1],HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+28.0
 		at.x = clampf(at.x-width*0.5,8.0,canvas.x-width-8.0)
 		at.y = clampf(at.y,100.0,canvas.y-100.0)
@@ -85,7 +116,10 @@ func compose() -> void:
 	speech.clear()
 	depth.clear()
 	visible_rows.clear()
-	_landscape()
+	if album.ready:
+		_pier()
+	else:
+		_landscape()
 	var field := match_state.field
 	var actors: Array = [match_state.player,match_state.enemy]
 	actors.append_array(field.green_covers)
@@ -112,6 +146,146 @@ func _farther(a: Node3D,b: Node3D) -> bool:
 	if depth[a] == depth[b]:
 		return a.get_instance_id() < b.get_instance_id()
 	return depth[a] > depth[b]
+
+# Mesh coordinates are relative to a hand-registered pivot, independent
+# of the camera. Animation moves parts and never stretches the character.
+func _print(key: String, at: Vector2, size: float, angle := 0.0, flip := 1.0, tint := Color.WHITE) -> void:
+	_stamp(key,at,Vector2(size*flip,size),angle,tint)
+
+func _stamp(key: String, at: Vector2, size: Vector2, angle := 0.0, tint := Color.WHITE) -> void:
+	if not album.pieces.has(key):
+		return
+	layers.append(["@"+key, Transform2D(angle,size,0.0,at),tint])
+
+func _pier() -> void:
+	var w := canvas.x
+	var h := canvas.y
+	var k := focal/925.0
+	var pan := match_state.rig.yaw*focal-camera.global_position.x*10.0*k
+	var edge := horizon+96*k
+	var origin := Vector2(w*0.5+pan*0.62,horizon)
+	_place("sky",Vector2(0,horizon+50*k),Vector2(w,maxf(horizon+51*k,605*k)))
+	for i in range(-3,4):
+		var x := w*0.5+pan*0.30+(i*552.0)*k
+		var at := Vector2(x-80*k,horizon-(68+posmod(i,3)*44)*k)
+		var lift := 0.91+posmod(i,3)*0.17
+		_part("cumulus",at,k*lift,0,1 if i%2==0 else -1)
+		_part("cloud",at+Vector2(70,26)*k,k*0.64)
+		_part("island",Vector2(x,horizon+42*k),k*0.49)
+	_place("sea",Vector2(0,horizon+11*k),Vector2(w,92*k))
+	for i in range(-7,8):
+		if i==-1:
+			_print("lookout",origin+Vector2(-174,15)*k,k*1.22)
+		elif i>0 or i < -2:
+			_print("coast",origin+Vector2(162*i+8,14)*k,k*1.44,0,1 if i%2==0 else -1)
+		_part("ripple",Vector2(w*0.5+pan*0.5+i*221*k,horizon+(48+sin(clock+i)*6)*k),k)
+	_print("sail",origin+Vector2(22+sin(clock*0.2)*46,29)*k,k)
+	_print("sail",origin+Vector2(-330,41)*k,k*0.61,0,-1)
+	_print("gull",origin+Vector2(-183+sin(clock*0.19)*120,-113+sin(clock*0.73)*14)*k,k*0.7)
+	_print("gull",origin+Vector2(-80+sin(clock*0.19)*120,-143+sin(clock*0.73)*14)*k,k*0.39)
+	var industrial := Vector2(w*0.5+pan*0.8,edge)
+	var crane := industrial+Vector2(391,-38)*k
+	_print("crane",crane,k*1.24)
+	_print("magnet",crane+Vector2(-268,-411)*k,k*1.16,sin(clock*0.67)*0.053)
+	_place("ground",Vector2(0,edge),Vector2(w,maxf(h-edge+8,910*k)))
+	for row in 8:
+		for col in range(-5,6):
+			var at := Vector2(w*0.5+col*291*k+fmod(pan,k*291),edge+(row*118+60)*k)
+			if at.x<-205*k or at.x>w+205*k or at.y>h+118*k:
+				continue
+			_stamp("sand",at,Vector2(1.30 if col%2==0 else -1.30,1.01 if row%2==0 else -1.01)*k,0,Color(1,0.96,0.88,0.53))
+	for i in range(-7,8):
+		if abs(i)>1:
+			_stamp("yardbox",industrial+Vector2(100*i,0)*k,Vector2(1.94,1.27)*k)
+			_print("grass",industrial+Vector2(100*i-36,6)*k,k*0.64)
+	for side in [-1.0,1.0]:
+		var pole := industrial+Vector2(side*452,0)*k
+		_print("flag",pole,k*1.14,sin(clock*1.9)*0.016)
+		for j in 3:
+			_print("oil",pole+Vector2(44+32*j,13)*k,k*(0.71+0.08*j))
+	# Behind the wrecks, a continuous line of dock panels supports the rack.
+	for side: int in [-1,1]:
+		for j in 6:
+			var support := industrial+Vector2(side*(583+102*j),23)*k
+			_stamp("yardbox",support,Vector2(2.04,2.49)*k)
+	var left := Vector2(minf(industrial.x-686*k,138*k),edge+35*k)
+	var right := Vector2(maxf(w-77*k,industrial.x+701*k),edge+23*k)
+	_print("yard",left,1.17*k)
+	_print("truck",right,1.61*k)
+	_print("oil",right+Vector2(-53,12)*k,k*1.1)
+	_print("oil",left+Vector2(77,12)*k,k*1.17)
+	_print("leaves",right+Vector2(-94,15)*k,k*1.3)
+	_print("leaves",left+Vector2(131,19)*k,k*1.46)
+	_print("leaves",left+Vector2(15,13)*k,k*1.12)
+	for side: int in [-1,1]:
+		for i in range(5):
+			var loc := industrial+Vector2(side*(650+i*74),34+sin(i*4)*12)*k
+			_print("leaves",loc,1.15*k,0,side)
+		for i in range(3):
+			var loc := industrial+Vector2(side*(553+51*i),48+14*cos(i*6))*k
+			_print("oil",loc,k*(0.91+0.25*(i%2)),0,side,Color("b4eaff") if i%2 else Color.WHITE)
+			_print("grass",loc+Vector2(-15,5)*k,k)
+	for i in 94:
+		var pos := Vector3(float((i*83)%307)*0.1-15.0,0.0,float((i*31)%210)*0.1-11)
+		var z := distance_z(pos)
+		if z<1.0:
+			continue
+		var spot := project(pos)
+		if spot.y>edge and spot.y<h+10 and spot.x>0 and spot.x<w:
+			_part("dirt",spot,focal/z*(0.001+0.0006*(i%5)))
+	for i in 14:
+		for lane_x: float in [-12.5,-3.0,3.0,12.5]:
+			var pos := Vector3(lane_x,0,-6.0+i*0.88)
+			var z := distance_z(pos)
+			if z<0.75:
+				continue
+			var at := project(pos)
+			if at.x < -195 or at.x>w+195 or at.y>h+90:
+				continue
+			var s := focal/z
+			_place("shade",at,Vector2(1.23,0.24)*s)
+			var tyre: String = ["tyre_y","tyre_b","tyre_r","tyre_b","tyre_b"][posmod(i+int(lane_x),5)]
+			_print(tyre,at,0.0073*s,sin(i*4.8)*0.06,signf(lane_x))
+			if i%3==0:
+				_print("grass",at+Vector2(-signf(lane_x)*0.36,0.1)*s,s*0.005)
+	var mark := match_state._lane_marker.global_position
+	if distance_z(mark)>0.5:
+		_part("lane",project(mark),0.005*focal/distance_z(mark))
+
+func _hero(model: SoldierModel, head: Vector2, size: float, lean: float, kick: float, step: float, cheer: float) -> void:
+	var w := match_state.player.current_weapon()
+	var reload_motion := sin(PI*w.reload_fraction())
+	var rise := model.stance
+	var bob := sin(clock*3.4)*2.0
+	var s := size*0.94
+	var origin := head+Vector2(-17*step,bob-76+10*reload_motion)*s
+	var shoulder := origin+Vector2(94,127).rotated(lean)*s
+	var angle := lean+0.31*(1-rise)-0.035*kick+reload_motion*0.78-cheer*0.69
+	var grip := shoulder+Vector2(23-10*kick,-45).rotated(angle)*s
+	_print("rear",origin+Vector2(16,153).rotated(lean)*s,s,lean)
+	_print("pack",origin+Vector2(-24,191).rotated(lean)*s,s,lean-step*0.045)
+	_print("arms",shoulder,s,angle)
+	if w.data.id=="raptor":
+		_print("rifle",grip,s,angle)
+		muzzle = grip+Vector2(163,-69).rotated(angle)*s
+	else:
+		_part(w.data.id,grip,s,angle-0.33)
+		_part("glove",grip+Vector2(82,8).rotated(angle-0.33)*s,s,angle)
+		var dimensions: Vector2 = art.plates[w.data.id][0]
+		muzzle=grip+Vector2(dimensions.x-70,-6).rotated(angle-0.33)*s
+		if w.data.id=="eagle":
+			_part("mag",grip+Vector2(33,15+46*reload_motion).rotated(angle-0.33)*s,s,angle)
+	_print("sleeve",shoulder,s,lean+0.31*reload_motion)
+	_print("scarf",origin+Vector2(-74,89).rotated(lean)*s,s,lean+sin(clock*4.5)*0.076+step*0.15)
+	if model.look.id=="barlow":
+		_print("pot",origin,s,lean-0.03*kick)
+	else:
+		_print(model.look.id+"_head",origin+Vector2(0,14)*s,s*0.86,lean)
+	if kick>0.48:
+		_part("spark",muzzle,s*(0.74+kick*0.37),angle-0.35)
+		for i in 6:
+			var a := angle+i*1.37
+			_place("tracer",muzzle+Vector2.from_angle(a)*54*s,Vector2(30*s,4*s),a)
 
 func _landscape() -> void:
 	var w := canvas.x
@@ -175,6 +349,11 @@ func _wall(block: CoverBlock) -> void:
 	if count == 0:
 		_place("bag",project(p),Vector2(span.length()*0.94,span.length()*0.085),span.angle())
 		return
+	if album.ready and p.z<0:
+		var upper := project(p+Vector3.UP*block.height())
+		var height_px := upper.distance_to(project(p))
+		_stamp("steel",upper.lerp(project(p),0.5),Vector2(span.length()/246.0,height_px/79.0),span.angle())
+		return
 	for row in count:
 		var pieces := 2 if row%2==0 else 3
 		for j in pieces:
@@ -183,7 +362,12 @@ func _wall(block: CoverBlock) -> void:
 			var end := a+half*(2.0*(j+1)/pieces-1.0)
 			var line := project(end)-project(start)
 			var height := project(a+Vector3.UP*block.row_height).distance_to(project(a))
-			_place("bag",(project(start)+project(end))*0.5,Vector2(line.length()*1.07,height*1.17),line.angle())
+			if album.ready:
+				_stamp("sunbag",(project(start)+project(end))*0.5,Vector2(line.length()*1.13/247.0,height*1.19/124.0),line.angle()+(0.025 if j%2 else -0.025),Color.WHITE if row==count-1 else Color("e8c7ae"))
+			else:
+				_place("bag",(project(start)+project(end))*0.5,Vector2(line.length()*1.07,height*1.17),line.angle())
+	if album.ready:
+		return
 	var top := project(p+Vector3.UP*block.height())
 	var key := "blue" if block.position.z<0 else "green"
 	_place(key,top-span*0.17,Vector2(span.length()*0.34,clampf(span.length()*0.042,3,10)),span.angle())
@@ -237,6 +421,11 @@ func _soldier(actor: Node3D, unit: float) -> void:
 	heads[actor] = head
 	if head.x < -400*s or head.x > canvas.x+400*s:
 		return
+	if album.ready and local:
+		_hero(m,head,s,lean,kick,step,cheer)
+		if m.is_speaking() and m._bubble!=null:
+			speech.append([head-Vector2(0,165*s+45),m._bubble.text,team])
+		return
 	_place("shade",foot,Vector2(260,51)*s)
 	# Crouched bodies sit in dugouts. Keep the boots below the lip.
 	var dug_in := blue and not m.moving and m.stance<0.5 and drop<=0 and bool(actor.call("has_cover"))
@@ -246,8 +435,25 @@ func _soldier(actor: Node3D, unit: float) -> void:
 		var hip := chest+Vector2(side*42,54-maxf(0,step*side)*21)*s
 		if drop>0:
 			hip = chest+Vector2(side*42,69).rotated(lean)*s
-		_part(prefix+"leg",hip,s,lean+side*(0.13+step*0.59),dir)
+		if album.ready and actor is Troop:
+			_print("stride",hip,1.42*s,lean+side*(0.25+step*0.6),side,Color("8da3ef") if blue else Color.WHITE)
+		else:
+			_part(prefix+"leg",hip,s,lean+side*(0.13+step*0.59),dir)
 	chest.y += breath
+	if album.ready and actor is Troop:
+		var collar := head+Vector2(0,104).rotated(lean)*s
+		_part(prefix+"body",chest,s*0.83,lean,dir)
+		_part("neck",head.lerp(collar,0.6),s*0.91,lean,dir)
+		_print("bluevest" if blue else "runner",collar,2.91*s if blue else 1.67*s,lean)
+		_print("bluehat" if blue else "greenhat",head,s*4.1 if blue else s*2.81,lean)
+		if actor.data.has_shield:
+			_part("shield",chest+Vector2(49*dir,38)*s,s*0.98)
+		if actor.is_alive():
+			var hp_span:=clampf(220*s,32,72)
+			_place("blue" if blue else "green",head-Vector2(hp_span/2,110*s+5),Vector2(hp_span*actor.health.health/actor.health.max_health,6))
+		if m.is_speaking() and m._bubble!=null:
+			speech.append([head-Vector2(0,115*s+59),m._bubble.text,team])
+		return
 	_part(prefix+"body",chest,s,lean,dir)
 	_part("neck",head.lerp(chest,0.56),s,lean,dir)
 	var id := m.look.id
@@ -290,7 +496,11 @@ func _soldier(actor: Node3D, unit: float) -> void:
 		_part("pack",chest+Vector2(-53,16)*s,s*0.94,lean)
 	if id=="barlow":
 		_part("scarf",chest+Vector2(5,-55)*s,s,lean+0.09*sin(clock*5)+step*0.17)
-	_part(face,head,s,lean+breath*0.006)
+	if album.ready and actor==match_state.enemy:
+		_print("tunic",head+Vector2(-8,127).rotated(lean)*s,0.82*s,lean,-1.0)
+		_print(id+"_head",head,(1.04 if id=="grumble" else 0.82)*s,lean,-1.0)
+	else:
+		_part(face,head,s,lean+breath*0.006)
 	if id=="barlow" and fmod(clock,3.7)>3.56:
 		_part("blink",head+Vector2(68,19).rotated(lean)*s,s,lean)
 	if actor==match_state.enemy and match_state.enemy.is_alive():
@@ -304,7 +514,7 @@ func _soldier(actor: Node3D, unit: float) -> void:
 			var width := clampf(220*s,32,86)
 			_place("blue" if blue else "green",head-Vector2(width/2,116*s+7),Vector2(width*troop.health.health/troop.health.max_health,6))
 	if m.is_speaking() and m._bubble != null:
-		speech.append([head-Vector2(0,110*s+55),m._bubble.text])
+		speech.append([head-Vector2(0,110*s+55),m._bubble.text,team])
 
 func _fx() -> void:
 	for t in streaks:

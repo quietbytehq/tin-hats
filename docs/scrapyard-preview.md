@@ -6,6 +6,8 @@ Select **3** on the title screen for the preview. **1** and **2** still open tra
 
 The preview extends Duel. The original Godot simulation owns the camera, movement, aim, projectile queries, cover rows, armour, difficulty, energy, clock and results. The 3D camera renders no meshes in this scene. The 2D canvas projects live world anchors and draws original vector plates with individual pivots. The near player uses a screen-space shoulder pose. Enemy heads follow the live head colliders. The near player's decorative gun follows the projected view while the original weapon determines where damage lands.
 
+The private source preview loads four supplied sheets from `assets/private_scrapyard/` (01-green.png, 02-blue.png, 05-barlow.png and 06-scrapyard.png). The title, portraits and battlefield use polygon cutouts from these sheets. Barlow has separate moving parts for the shoulder view. The sheets stay outside Git. A clean checkout uses the vector fallback. Keep the illustrated preview private pending art and distribution review.
+
 The roster index keeps all 24 identities. The player has four choices and the AI has three. The remaining identities have no invented combat values or unlock requirements. The art currently uses shared team body parts with individual commander heads. It needs human art and motion review before wider production.
 
 ## Review checklist
@@ -19,6 +21,6 @@ The roster index keeps all 24 identities. The player has four choices and the AI
 
 ## Automated coverage
 
-The standard test runner includes the original smoke, simulation and duel tests plus the illustrated scene checks and a second run of the duel contract using the new scene. The source-only motion tool uses fixed 24 fps simulation and produces normal and quarter-speed WebP proofs, plus a contact sheet. The proofs render the vector layer before HUD, lettering and audio. They cannot verify the final GPU composite or input feel.
+The standard test runner includes the original smoke, simulation and duel tests plus the illustrated scene checks and a second run of the duel contract using the new scene. The source-only motion tool uses fixed 24 fps simulation and produces normal and quarter-speed WebP proofs, plus a contact sheet. With the private sheets present, run the motion tool with a display and a rendering backend to capture the viewport. The headless fallback on a clean checkout captures the vector layer without the HUD or lettering. Neither proof tests audio or input feel.
 
 No change to installation, packages, export presets, progression, LAN or saved data is needed to try the source preview.

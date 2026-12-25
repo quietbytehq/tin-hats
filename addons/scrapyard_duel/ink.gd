@@ -28,6 +28,12 @@ func _init() -> void:
 	_props()
 
 func _harbour() -> void:
+	add("cumulus",624,246,310,235,"""
+<path fill="#fffaed" d="M0 224Q18 206 45 208Q46 183 82 191Q89 166 111 165Q98 130 134 128Q143 88 187 100Q202 77 229 86Q235 35 281 49Q301 2 345 17Q392 -4 408 45Q447 43 439 87Q466 72 488 105Q515 94 533 129Q576 130 569 167Q591 160 603 192L623 219Z"/>
+<path fill="#c5e7ff" d="M30 223L96 190L142 188Q112 163 172 151Q170 129 203 132Q214 114 252 122Q232 94 280 91Q294 52 314 65Q336 35 354 51L370 69L360 55Q390 51 392 87Q421 84 416 118Q431 109 446 123Q472 103 492 150Q520 133 532 172Q578 162 570 187L601 203L618 218Z"/>
+<path fill="#fff7e6" d="M114 183Q151 157 172 178Q178 146 228 146Q240 122 271 140Q268 109 308 107Q306 79 348 88Q314 83 340 63Q351 81 368 82L360 99Q395 90 407 127Q427 148 458 147Q503 151 493 182L427 177L349 134L261 156L216 166L182 197Z"/>
+<path fill="#9bcdf5" d="M6 224L143 206L201 215L254 175Q282 165 289 185Q298 154 332 170Q340 137 379 158L409 178Q439 171 456 190Q498 172 529 203L616 218L445 232L350 227L158 236Z"/>
+<path fill="#fffeee" d="M90 238L242 231L328 234ZM400 222L552 213L593 221Z"/>""",0)
 	add("cloud",460,120,230,105, """
 <path fill="#eafffa" d="M2 101Q27 85 72 84Q75 55 114 62Q132 26 163 45Q183 6 224 8Q278 4 292 54Q331 37 351 71Q396 62 400 84L457 101Z"/>
 <path fill="#addfea" d="M3 102L91 90L71 83L154 85Q132 62 181 68Q202 30 253 47L231 51Q257 57 257 79L300 72L288 89L362 86L453 101Z"/>
@@ -271,8 +277,8 @@ func _props() -> void:
 	add("shade",200,42,100,21,'<ellipse cx="100" cy="21" rx="98" ry="20" fill="#462637" fill-opacity=".36"/>',0)
 	add("lane",170,68,85,34,'<path d="M4 58L85 6L166 58L86 36Z" fill="#dcff64"/>',5)
 	add("dirt",140,40,70,20,'<path d="M3 20L56 15L38 5L99 17L84 26L135 30L59 35Z" fill="#ab7049"/><path d="M61 13L80 9L94 17Z" fill="#ffe391"/>',0)
-	add("sky",20,200,0,200,'<defs><linearGradient id="air" x2="0" y2="1"><stop stop-color="#177aba"/><stop offset="1" stop-color="#aeeaf5"/></linearGradient></defs><path fill="url(#air)" d="M0 0H20V200H0Z"/>',0)
-	add("sea",20,20,0,0,'<path d="M0 0H20V20H0Z" fill="#35869d"/><path d="M0 4H20V6H0Z" fill="#8acdc9"/>',0)
+	add("sky",20,200,0,200,'<defs><linearGradient id="air" x2="0" y2="1"><stop stop-color="#0064d8"/><stop offset="1" stop-color="#9de7ff"/></linearGradient></defs><path fill="url(#air)" d="M0 0H20V200H0Z"/>',0)
+	add("sea",20,20,0,0,'<path d="M0 0H20V20H0Z" fill="#079aba"/><path d="M0 4H20V6H0Z" fill="#8bece4"/>',0)
 	add("ground",20,200,0,0,'<defs><linearGradient id="soil" x2="0" y2="1"><stop stop-color="#f5cc8a"/><stop offset="1" stop-color="#be7650"/></linearGradient></defs><path fill="url(#soil)" d="M0 0H20V200H0Z"/>',0)
 	for key in ["green","blue","tracer","hot"]:
 		var colour: String = {"green":"#91c447","blue":"#429bf2","tracer":"#ffed8a","hot":"#ff7045"}[key]

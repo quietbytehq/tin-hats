@@ -6,3 +6,6 @@ build-logs/
 *.snap
 *.env
 appimagetool
+
+# Private gameplay art. Keep handoff reference sheets off public remotes.
+/assets/private_scrapyard/

@@ -1,6 +1,6 @@
 extends SceneTree
-## Headless art proof. Run at --fixed-fps 24 and pass an output directory after --.
-## The SVGs and transforms are those used by the live CanvasItem, before the HUD.
+## Art proof. Private illustrated assets require a display and include the HUD. Run at --fixed-fps 24 and pass an output directory after --.
+## On a clean checkout the SVG proof can be captured with --headless.
 const Bay = preload("res://addons/scrapyard_duel/bay.gd")
 const FPS := 24
 const WIDTH := 800
@@ -40,6 +40,11 @@ func _movie(path: String, frames: Array[PackedByteArray], slow: int) -> Error:
 	return status
 
 func _frame(view: Bay) -> Image:
+	if view.album.ready:
+		var live := root.get_texture().get_image()
+		live.resize(WIDTH,HEIGHT,Image.INTERPOLATE_LANCZOS)
+		live.convert(Image.FORMAT_RGB8)
+		return live
 	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 1600 900">'
 	var paths := PackedStringArray()
 	for entry in view.layers:
@@ -68,6 +73,10 @@ func _initialize() -> void:
 	game.persist=false
 	root.add_child(game)
 	var view := game.get_node("World/Illustration") as Bay
+	if view.album.ready and DisplayServer.get_name()=="headless":
+		printerr("The illustrated motion capture needs a display for textures. Use GL with a real or virtual display.")
+		quit(1)
+		return
 	var frames: Array[PackedByteArray] = []
 	var sheet := Image.create(1200,900,false,Image.FORMAT_RGB8)
 	var stamps := [6,15,19,25,38,44,62,78,91,96,112,138]
