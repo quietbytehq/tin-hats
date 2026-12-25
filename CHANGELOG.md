@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.0.6 - private Linux play-test
+
+- Added Scrapyard Bay as a separate illustrated duel with a new HUD and animated characters.
+- Kept training and the original duel available for comparison.
+- Added headless tests for selection, combat, results and replay.
+- Human play-testing and graphics review are pending.
+
 ## 0.0.5 - unreleased
 
 Character and comic-look experiment. Not yet play-tested.
