@@ -30,7 +30,7 @@ func _ready() -> void:
 
 	column.add_child(_label("Green Force against Blue Force. No internet required.", 30, MUTED))
 	var version: String = str(ProjectSettings.get_setting("application/config/version", ""))
-	column.add_child(_label("1  Training ground        2  Commander Duel        Esc  Quit", 26, Color.WHITE))
+	column.add_child(_label("1  Training ground        2  Commander Duel        3  Scrapyard Bay (2D preview)        Esc  Quit", 26, Color.WHITE))
 	column.add_child(_label("Version %s" % version, 18, MUTED))
 
 
@@ -39,6 +39,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_tree().quit()
 	elif event.is_action_pressed(&"weapon_1"):
 		get_tree().change_scene_to_file("res://scenes/training_ground.tscn")
+	elif event.is_action_pressed(&"weapon_3"):
+		Duel.rematch = false
+		get_tree().change_scene_to_file("res://scenes/scrapyard.tscn")
 	elif event.is_action_pressed(&"weapon_2") or event.is_action_pressed(&"confirm"):
 		Duel.rematch = false
 		get_tree().change_scene_to_file("res://scenes/duel.tscn")
