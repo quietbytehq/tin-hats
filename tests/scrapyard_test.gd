@@ -41,6 +41,41 @@ func _press(action: StringName) -> InputEventAction:
 	event.pressed=true
 	return event
 
+func _sight_test(scene: PackedScene) -> void:
+	var duel: Duel=scene.instantiate()
+	duel.persist=false
+	root.add_child(duel)
+	duel.begin(1,0.0)
+	var view := duel.get_node("World/Illustration") as Bay
+	var foe := duel.enemy
+	var barrier := foe.current_cover()
+	await create_timer(0.25).timeout
+	duel.rig.look_at_point(barrier.global_position+Vector3.UP*0.6)
+	await physics_frame
+	await physics_frame
+	check(view.sight_zone=="cover" and is_equal_approx(view.sight_cover,1.0),"reticle sees intact cover")
+	foe.phase=AiCommander.Phase.AIMING
+	foe._aim_left=5.0
+	foe._target=duel.player
+	await create_timer(0.35).timeout
+	check(view.threat()=="AIMING","warning for targeted player")
+	duel.rig.look_at_point(foe._hitboxes[1].global_position)
+	await physics_frame
+	await physics_frame
+	check(view.sight_zone=="head","sight follows exposed head")
+	check(duel.player.shots_fired==0 and foe.health.health==foe.health.max_health,"preview does no damage")
+	foe.phase=AiCommander.Phase.BURST
+	check(view.threat()=="FIRING","burst alert")
+	foe._target=null
+	check(view.threat()=="","no alert for untargeted player")
+	duel.rig.look_at_point(Vector3(0,45,-40))
+	await physics_frame
+	await physics_frame
+	check(view.sight_zone=="" and view.sight_cover==0.0,"clear sight on miss")
+	duel.queue_free()
+	await process_frame
+	await process_frame
+
 func _flow() -> void:
 	change_scene_to_file("res://scenes/main.tscn")
 	await scene_changed
@@ -178,8 +213,13 @@ func _initialize() -> void:
 	check(d.player.slot_index==2 and d.player.state==PlayerSoldier.State.READY,"arrived")
 	d.enemy.active=false
 	d.player.select_weapon(1)
+	check(is_zero_approx(v.switch_progress()) and is_zero_approx(v.recoil),"switch starts without old recoil")
+	v.compose()
+	if v.album.ready:
+		check(v.layers.any(func(item): return item[0]=="drum"),"Rhino drum")
 	d.player.input_override={&"fire":true}
 	await create_timer(1.08).timeout
+	check(is_equal_approx(v.switch_progress(),1.0),"weapon ready")
 	check(d.player.current_weapon().ammo<=92,"Rhino unrestricted by recoil")
 	d.player.input_override={}
 	await create_timer(0.12).timeout
@@ -189,6 +229,11 @@ func _initialize() -> void:
 	await create_timer(0.62).timeout
 	check(d.player.current_weapon().ammo==4,"single Eagle shot")
 	check(d.player.is_zoomed(),"scope")
+	v.compose()
+	check(v.muzzle.is_equal_approx(v.canvas*0.5),"Eagle scope clears the foreground")
+	for layer in v.layers:
+		if layer[0]=="@rifle":
+			check(false,"rifle over scope")
 	d.player.input_override={}
 	await create_timer(0.35).timeout
 	d._set_paused(true)
@@ -229,6 +274,7 @@ func _initialize() -> void:
 		duel.queue_free()
 		await process_frame
 		await process_frame
+	await _sight_test(scene)
 	await _flow()
 	await create_timer(0.4).timeout
 	Build.clear_cache()

@@ -1,4 +1,5 @@
 extends Hud
+const BattleView = preload("bay.gd")
 const Roster = preload("roster.gd")
 const P = preload("paper.gd")
 const ArtBook = preload("album.gd")
@@ -33,12 +34,77 @@ func _draw() -> void:
 		_draw_scope(s,s*0.5)
 	if d.mode==GameSession.Mode.RUNNING:
 		_draw_crosshair(s,s*0.5,d.player,w)
+		_target(d,s,w)
 	draw_set_transform(offset,0,Vector2.ONE*scale_ui)
 	_match(d,w)
 	draw_set_transform_matrix(Transform2D.IDENTITY)
 	if d.mode==GameSession.Mode.PAUSED:
 		_draw_hint(s)
 	_draw_overlay(s)
+
+func _target(d: Duel, s: Vector2, w: WeaponState) -> void:
+	var view := d.get_node("World/Illustration") as BattleView
+	var k := minf(s.x/1600.0,s.y/900.0)
+	var mid := s*0.5
+	var scoped := d.player.is_zoomed() and w.data.scoped
+	if d.enemy.is_alive() and view.heads.has(d.enemy) and not scoped:
+		var head: Vector2 = view.heads[d.enemy]
+		var alert := view.threat()
+		var hue := P.BLUE if alert=="" else (P.GOLD if alert=="AIMING" else Color("ff674c"))
+		var pin := head-Vector2(0,maxf(49*k,view.focal*0.57/maxf(0.45,view.distance_z(d.enemy.global_position))))
+		# Slide the marker up when the reticle crosses it.
+		if absf(pin.x-mid.x)<85*k:
+			pin.y=minf(pin.y,mid.y-52*k)
+		if Rect2(Vector2(60,196)*k,s-Vector2(120,250)*k).has_point(pin):
+			draw_set_transform(pin,0,Vector2.ONE*k)
+			var tag := alert if alert!="" else str(Roster.portrait(d.enemy.model.look.id).name).to_upper()
+			p.block(-62,-34,116,31,P.DARK,8)
+			p.block(-58,-30,108,23,hue,6)
+			p.word(tag,0,-12,17,P.DARK,1)
+			draw_colored_polygon(PackedVector2Array([Vector2(-17,-4),Vector2(17,-4),Vector2(0,13)]),P.DARK)
+			draw_colored_polygon(PackedVector2Array([Vector2(-10,-4),Vector2(10,-4),Vector2(0,6)]),hue)
+			draw_set_transform_matrix(Transform2D.IDENTITY)
+	if view.sight_zone=="" or w.is_reloading() or w.ammo<=0 or d.player.state!=PlayerSoldier.State.READY or view.switch_progress()<1:
+		return
+	var wall := view.sight_zone=="cover"
+	var hue := P.GOLD if wall else Color("ff6543")
+	draw_circle(mid,4*k,P.DARK)
+	draw_circle(mid,2.6*k,hue)
+	if wall:
+		var pos := mid+Vector2(0,49*k)
+		draw_set_transform(pos,0,Vector2.ONE*k)
+		p.block(-43,-4,84,11,P.DARK,3)
+		p.block(-40,-1,78*view.sight_cover,5,hue,1)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
+	elif view.sight_zone=="head":
+		draw_arc(mid,8*k,0,TAU,28,P.DARK,4*k,true)
+		draw_arc(mid,8*k,0,TAU,28,hue,2*k,true)
+
+func _cover_slots(player: PlayerSoldier) -> void:
+	var n := player.covers.size()
+	if n==0:
+		return
+	var pitch := 280.0/n
+	var moving := player.state==PlayerSoldier.State.MOVING
+	var current := player.current_cover()
+	var label := "EXPOSED" if player.is_exposed() else "IN COVER"
+	if current==null or not current.is_intact():
+		label="MOVE TO COVER"
+	if moving:
+		label="MOVING"
+	p.block(1219,791,325,84,P.DARK,14)
+	p.word(label,1248,823,23,P.CREAM if label=="IN COVER" else Color("ff9768"))
+	p.word("LB / RB" if using_gamepad else "A / D",1529,821,18,P.GOLD,2,0,false)
+	for i in n:
+		var x := 1246.0+i*pitch
+		var selected := i==player.slot_index
+		var amount := player.covers[i].fraction()
+		p.block(x,835,pitch-8,23,P.GOLD if selected else Color("566282"),4)
+		p.block(x+3,838,pitch-14,17,P.DARK,3)
+		if amount>0:
+			p.block(x+6,841,(pitch-20)*amount,11,P.LEAF if amount>0.33 else Color("ff7854"),2)
+		else:
+			p.word("×",x+pitch*0.5-2,854,18,Color("ff7854"),1)
 
 func _report(d: Duel) -> void:
 	var win := d.result=="victory"
@@ -155,7 +221,6 @@ func _match(d: Duel,w: WeaponState) -> void:
 	p.block(705,14,181,70,P.CREAM,12)
 	p.block(710,18,171,62,P.DARK,12)
 	p.word("%02d:%02d" % [seconds/60,seconds%60],800,68,49,Color("ff5944") if seconds<21 else P.CREAM,1)
-	var cover:=d.player.current_cover()
 	p.block(39,812,397,64,P.CREAM,14)
 	p.block(43,816,389,56,P.DARK,14)
 	_icon(w.data.id,Vector2(112,844),108)
@@ -168,13 +233,14 @@ func _match(d: Duel,w: WeaponState) -> void:
 		var fill := w.reload_fraction()
 		if fill>0:
 			p.block(224,779,197*fill,14,P.LEAF,3)
-	p.block(1224,818,316,56,P.DARK,14)
-	var exposed:=d.player.is_exposed()
-	var intact:=cover!=null and cover.is_intact()
-	p.word(("EXPOSED" if exposed else "IN COVER") if intact else "MOVE TO COVER",1250,848,23,Color("ff7960") if exposed else P.CREAM)
-	p.word("LB / RB" if using_gamepad else "A / D",1522,846,18,P.GOLD,2,0,false)
-	if intact:
-		p.block(1246,856,273*cover.fraction(),8,P.GOLD,2)
+	elif d.player._switch_left>0:
+		p.block(56,762,382,49,P.DARK,12)
+		p.word("SWITCHING",79,795,23,P.GOLD)
+		p.block(224,779,197,14,Color("48495e"),3)
+		var progress := (d.get_node("World/Illustration") as BattleView).switch_progress()
+		if progress>0:
+			p.block(224,779,197*progress,14,P.BLUE,3)
+	_cover_slots(d.player)
 	for i in 2:
 		var x := 607+i*200
 		var data := d.troop_types[i]

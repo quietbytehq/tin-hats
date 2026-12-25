@@ -29,6 +29,33 @@ func _init() -> void:
 	_details()
 
 func _details() -> void:
+	add("drum",92,81,45,10,"""
+<path d="M11 4H77L87 25V62L72 77H16L4 66V21Z" fill="#53492f"/>
+<path d="M14 15H72V67H14Z" fill="#907031"/>
+<path d="M18 23H68M18 59H68M80 29V52" stroke="#d4ac5f" fill="none"/>
+<path d="M6 8H74L79 29H11Z" fill="#332323"/>
+<path d="M16 10L20 26M27 10L31 26M38 10L42 26M49 10L53 26M60 10L64 26" stroke="#ffd047" stroke-width="6"/>
+<path d="M25 37H60V54H25Z" fill="#4a392a"/>
+<path d="M30 42H56M30 48H56" stroke="#d9ad5b"/>""",3)
+	add("cooler",92,40,6,20,"""
+<path d="M3 8H84V32H3Z" fill="#4a4840"/>
+<path d="M4 12H80" stroke="#c6b584"/>
+<path d="M12 5H22V35H12ZM75 3H87V37H75Z" fill="#867246"/>
+<path d="M29 19H65" stroke-dasharray="3 8" stroke-width="9"/>""",3)
+	add("long_barrel",119,28,5,14,"""
+<path d="M3 7H105V21H3Z" fill="#5b584a"/>
+<path d="M7 10H101" stroke="#dbd4b3"/>
+<path d="M77 3H115V25H77Z" fill="#39394a"/>
+<path d="M81 8H110" stroke="#948f7a"/>
+<path d="M85 13V20M95 13V20M105 13V20"/>""",3)
+	add("optic",153,66,72,60,"""
+<path d="M46 34H57V60H46ZM89 34H100V60H89Z" fill="#696050"/>
+<path d="M18 14H121V39H18Z" fill="#605644"/>
+<path d="M32 20H117" stroke="#c7b37b"/>
+<path d="M5 7H30V46H5ZM105 14L125 4H146V50H125L105 39ZM62 5H81V18H62Z" fill="#3f3a36"/>
+<path d="M14 11V42M23 11V42M126 9V45" stroke="#9d864c"/>
+<ellipse cx="143" cy="27" rx="6" ry="21" fill="#23c4de"/>
+<path d="M142 16L143 25" stroke="white"/>""",3)
 	add("brass",41,17,20,8,'<path fill="#cf771b" d="M3 2H38V15H3Z"/><path stroke="#fff49c" d="M8 5H34"/><path d="M8 2V15M36 5V11"/>',2.2)
 	add("chip",54,29,26,15,'<path fill="#a85e36" d="M3 21L13 5L34 3L51 17L39 25L16 24Z"/><path fill="#ffe18b" d="M3 21L13 5L34 3L26 12Z"/>',2.4)
 	add("dust",208,140,104,78,'<path fill="#e29754" fill-opacity=".80" d="M21 117Q-15 98 24 73Q18 40 64 44Q87 0 132 37Q166 22 177 68Q225 92 183 117Z"/><path stroke="none" fill="#ffe3a0" d="M11 98Q3 75 28 76Q26 39 69 48Q90 8 131 41Q169 29 174 71Q211 82 194 103Q179 82 153 86Q142 60 102 72Q85 59 64 86Q36 81 11 98Z"/>',2)

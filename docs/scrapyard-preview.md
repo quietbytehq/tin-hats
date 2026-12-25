@@ -4,6 +4,12 @@ Select **3** on the title screen for the preview. **1** and **2** still open tra
 
 At commander selection press R (gamepad X) to browse the 24 portraits. A/D or the bumpers turn pages. Q or B returns to selection. The gallery requires both extra roster sheets. In combat press Esc or Start for controls. The result page uses live match totals. Enter or A replays, R or X changes the match and Q or B returns to the title.
 
+## Reading combat cues
+
+The cyan tag identifies the enemy commander. It changes to AIMING or FIRING when that commander targets you. The Eagle scope hides the tag and shoulder art. The sight turns gold over cover and shows its remaining strength. A red dot marks a target and a ring marks a head. These cues follow the camera centre. Muzzle position, recoil and weapon spread still determine the shot.
+
+The four bars at lower right show cover strength from left to right. Gold outlines the selected destination. A cross marks a destroyed barrier. Weapon changes lower the gun while the switch timer runs.
+
 ## What drives the scene
 
 The preview extends Duel. The original Godot simulation owns the camera, movement, aim, projectile queries, cover rows, armour, difficulty, energy, clock and results. The 3D camera renders no meshes in this scene. The 2D canvas projects live world anchors and draws original vector plates with individual pivots. The near player uses a screen-space shoulder pose. Enemy heads follow the live head colliders. The near player's decorative gun follows the projected view while the original weapon determines where damage lands.

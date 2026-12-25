@@ -25,9 +25,49 @@ var visible_rows: Dictionary = {}
 var focal := 1.0
 var horizon := 0.0
 
+# Read the same centre line as the player weapon. This query never hits,
+# applies spread, or mutates the simulation.
+var sight_zone := ""
+var sight_cover := 0.0
+
+func _physics_process(_delta: float) -> void:
+	sight_zone = ""
+	sight_cover = 0.0
+	if match_state.mode!=GameSession.Mode.RUNNING:
+		return
+	var origin := camera.global_position
+	var mask := Layers.WORLD | Layers.ENEMY_COVER | Layers.TARGET
+	var ray := PhysicsRayQueryParameters3D.create(origin,origin-camera.global_basis.z*300.0,mask)
+	var hit := camera.get_world_3d().direct_space_state.intersect_ray(ray)
+	var box := hit.get("collider") as Hitbox
+	if box==null or not is_instance_valid(box.target):
+		return
+	if box.target is CoverBlock:
+		var cover := box.target as CoverBlock
+		if cover.is_intact():
+			sight_zone = "cover"
+			sight_cover = cover.fraction()
+	elif box.target==match_state.enemy or box.target is Troop:
+		sight_zone = box.zone
+
+func threat() -> String:
+	var enemy := match_state.enemy
+	if not enemy.active or enemy._target!=match_state.player:
+		return ""
+	match enemy.phase:
+		AiCommander.Phase.AIMING:
+			return "AIMING"
+		AiCommander.Phase.BURST:
+			return "FIRING"
+	return ""
+
+func switch_progress() -> float:
+	return clampf(1.0-match_state.player._switch_left/PlayerSoldier.SWITCH_TIME,0.0,1.0)
+
 func _ready() -> void:
 	camera = match_state.rig.camera
 	process_priority = 50
+	match_state.player.weapon_changed.connect(_on_swap)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var field := match_state.field
 	for block: CoverBlock in field.green_covers+field.blue_covers+field.green_field_covers+field.blue_field_covers:
@@ -48,6 +88,9 @@ void fragment() {
 }"""
 		grade.shader = paint
 		material = grade
+
+func _on_swap(_weapon: WeaponState) -> void:
+	recoil=0.0
 
 func player_shot(_data: WeaponData, origin: Vector3, target: Vector3, result: Dictionary, _normal: Vector3) -> void:
 	if album.ready and canvas.y>0 and not match_state.player.is_zoomed():
@@ -275,25 +318,31 @@ func _hero(model: SoldierModel, head: Vector2, size: float, lean: float, kick: f
 	var s := size*0.94
 	var origin := head+Vector2(-17*step,bob-76+10*reload_motion)*s
 	var shoulder := origin+Vector2(94,127).rotated(lean)*s
+	var holster := 1.0-smoothstep(0.0,1.0,switch_progress())
+	var travel := sin(PI*clampf(match_state.player._move_t,0,1)) if model.moving else 0.0
 	var angle := lean+0.31*(1-rise)-0.035*kick+reload_motion*0.78-cheer*0.69
+	angle+=0.83*holster+0.42*travel
+	shoulder+=Vector2(-12,21).rotated(lean)*s*holster
 	var grip := shoulder+Vector2(23-10*kick,-45).rotated(angle)*s
 	_print("rear",origin+Vector2(16,153).rotated(lean)*s,s,lean)
 	_print("pack",origin+Vector2(-24,191).rotated(lean)*s,s,lean-step*0.045)
 	var skin := Color("c09381") if model.look.id=="marsh" else Color.WHITE
 	_print("arms",shoulder,s,angle,1.0,skin)
 	eject=grip+Vector2(44,-38).rotated(angle)*s
-	if w.data.id=="raptor":
-		if progress>0.15 and progress<0.83:
-			_part("mag",grip+Vector2(41,2+77*cycle).rotated(angle-0.33)*s,s*0.8,angle-0.33-0.2*cycle)
-		_print("rifle",grip,s,angle)
-		muzzle = grip+Vector2(163,-69).rotated(angle)*s
-	else:
-		_part(w.data.id,grip,s,angle-0.33)
-		_part("glove",grip+Vector2(82,8).rotated(angle-0.33)*s,s,angle)
-		var dimensions: Vector2 = art.plates[w.data.id][0]
-		muzzle=grip+Vector2(dimensions.x-70,-6).rotated(angle-0.33)*s
-		if w.data.id=="eagle":
-			_part("mag",grip+Vector2(33,15+58*cycle).rotated(angle-0.33)*s,s,angle)
+	var axis := angle-0.33
+	var tip := grip+Vector2(163,-69).rotated(angle)*s
+	muzzle=tip
+	if w.data.id=="rhino":
+		_part("drum",grip+Vector2(51,6+64*cycle).rotated(axis)*s,s*0.88,axis-0.2*cycle)
+		_part("cooler",tip-Vector2.from_angle(axis)*13*s,s*0.84,axis)
+		muzzle+=Vector2.from_angle(axis)*55*s
+	elif w.data.id=="eagle":
+		_part("long_barrel",tip-Vector2.from_angle(axis)*6*s,s,axis)
+		_part("optic",grip+Vector2(72,-43).rotated(axis)*s,s*0.89,axis)
+		muzzle+=Vector2.from_angle(axis)*104*s
+	if w.data.id=="eagle" or (w.data.id=="raptor" and progress>0.15 and progress<0.83):
+		_part("mag",grip+Vector2(41,2+77*cycle).rotated(axis)*s,s*0.8,axis-0.2*cycle)
+	_print("rifle",grip,s,angle)
 	_print("sleeve",shoulder,s,lean+0.31*reload_motion)
 	_print("scarf",origin+Vector2(-74,89).rotated(lean)*s,s,lean+sin(clock*4.5)*0.076+step*0.15)
 	# Each head rotates around its neck, keeping the collar planted through recoil.
@@ -468,6 +517,9 @@ func _soldier(actor: Node3D, unit: float) -> void:
 	heads[actor] = head
 	if head.x < -400*s or head.x > canvas.x+400*s:
 		return
+	if local and match_state.player.is_zoomed() and match_state.player.current_weapon().data.scoped:
+		muzzle=canvas*0.5
+		return
 	if album.ready and local:
 		_hero(m,head,s,lean,kick,step,cheer)
 		if m.is_speaking() and m._bubble!=null:
@@ -550,9 +602,6 @@ func _soldier(actor: Node3D, unit: float) -> void:
 		_part(face,head,s,lean+breath*0.006)
 	if id=="barlow" and fmod(clock,3.7)>3.56:
 		_part("blink",head+Vector2(68,19).rotated(lean)*s,s,lean)
-	if actor==match_state.enemy and match_state.enemy.is_alive():
-		var flag := project(actor.global_position+Vector3.UP*2.26)
-		_part("focus",flag,clampf(s*1.6,0.48,1.2))
 	if actor is Troop:
 		var troop := actor as Troop
 		if troop.data.has_shield:
@@ -612,7 +661,7 @@ func _fx() -> void:
 		var life: float = t[5]
 		if not t[3] and life>0.078 and distance_z(t[0])>0.3:
 			_part("spark",start,0.22,d.angle())
-		if life>0.065:
+		if life>0.065 and not (t[3] and match_state.player.is_zoomed() and match_state.player.current_weapon().data.scoped):
 			var length := minf(d.length(),canvas.x*0.14)
 			var progress := clampf((0.13-life)/0.065,0.0,1.0)
 			var lead := start+d.normalized()*(d.length()-length)*progress
